@@ -1,1 +1,1 @@
-{"schemaVersion":1,"id":"lunarclient","version":"0.3.0","name":"Nova Client","environment":"client","entrypoints":{"client":["dev.lunar.LunarClient"]},"mixins":["saturnhud.mixins.json"],"depends":{"fabricloader":">=0.19.5","minecraft":"26.3","java":">=25","fabric-api":"*"}}
+{"schemaVersion":1,"id":"lunarclient","version":"0.4.0","name":"Nova Client","environment":"client","entrypoints":{"client":["dev.lunar.LunarClient"]},"mixins":["saturnhud.mixins.json"],"depends":{"fabricloader":">=0.19.5","minecraft":"26.3","java":">=25","fabric-api":"*"}}

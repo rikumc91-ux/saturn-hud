@@ -10,9 +10,12 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.entity.EquipmentSlot;
+import net.minecraft.world.item.BlockItem;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
+import net.minecraft.world.level.Level;
+import net.minecraft.world.level.LightLayer;
 
 /** Lays out, measures and draws every HUD module. */
 class Hud {
@@ -55,13 +58,16 @@ class Hud {
             x = screenW - w - 4;
             y = screenH - h - 30;
         } else {
-            x = 4;
-            y = 4;
+            int index = 0;
             for (String other : Config.IDS) {
                 if (other.equals(id)) break;
                 if (LunarClient.config.on(other) && !other.equals("Keystrokes") && !other.equals("Armor")
-                        && !other.equals("Potions")) y += Math.round(16 * scale);
+                        && !other.equals("Potions")) index++;
             }
+            int step = Math.max(1, Math.round(16 * scale));
+            int rows = Math.max(1, (screenH - 40) / step);
+            x = 4 + (index / rows) * Math.round(120 * scale);
+            y = 4 + (index % rows) * step;
         }
         return new Box(Math.max(0, Math.min(x, screenW - w)), Math.max(0, Math.min(y, screenH - h)), w, h);
     }
@@ -204,8 +210,64 @@ class Hud {
             case "Resources" -> "Iron " + count(mc, Items.IRON_INGOT) + "  Gold " + count(mc, Items.GOLD_INGOT)
                     + "  Dia " + count(mc, Items.DIAMOND) + "  Em " + count(mc, Items.EMERALD);
             case "Held Item" -> held(mc);
+            case "Blocks" -> "Blocks " + blocks(mc);
+            case "Arrows" -> "Arrows " + count(mc, Items.ARROW);
+            case "Fireballs" -> "Fireballs " + count(mc, Items.FIRE_CHARGE);
+            case "TNT" -> "TNT " + count(mc, Items.TNT);
+            case "Pearls" -> "Pearls " + count(mc, Items.ENDER_PEARL);
+            case "Gapples" -> "Gapples " + count(mc, Items.GOLDEN_APPLE);
+            case "Health" -> String.format(Locale.ROOT, "HP %.1f / %.0f",
+                    mc.player.getHealth() + mc.player.getAbsorptionAmount(), mc.player.getMaxHealth());
+            case "Players" -> mc.getConnection() == null ? "Players --"
+                    : "Players " + mc.getConnection().getOnlinePlayers().size();
+            case "Weather" -> mc.level.isThundering() ? "Thunder" : mc.level.isRaining() ? "Rain" : "Clear";
+            case "Nether Coords" -> nether(mc);
+            case "Death Point" -> LunarClient.deathPoint;
+            case "Light Level" -> "Block light "
+                    + mc.level.getBrightness(LightLayer.BLOCK, mc.player.blockPosition());
+            case "Totems" -> "Totems " + count(mc, Items.TOTEM_OF_UNDYING);
+            case "Food" -> String.format(Locale.ROOT, "Food %d  Sat %.1f",
+                    mc.player.getFoodData().getFoodLevel(), mc.player.getFoodData().getSaturationLevel());
+            case "XP Level" -> "XP Level " + mc.player.experienceLevel;
+            case "Free Slots" -> "Free slots " + freeSlots(mc);
+            case "Chunk" -> "Chunk " + (mc.player.getBlockX() >> 4) + ", " + (mc.player.getBlockZ() >> 4);
+            case "Tool Warning" -> toolWarning(mc.player.getMainHandItem());
             default -> id;
         };
+    }
+
+    private static int blocks(Minecraft mc) {
+        var inventory = mc.player.getInventory();
+        int total = 0;
+        for (int i = 0; i < inventory.getContainerSize(); i++) {
+            ItemStack stack = inventory.getItem(i);
+            if (stack.getItem() instanceof BlockItem) total += stack.getCount();
+        }
+        return total;
+    }
+
+    /** Empty slots in the 36-slot main inventory. */
+    private static int freeSlots(Minecraft mc) {
+        var inventory = mc.player.getInventory();
+        int free = 0;
+        for (int i = 0; i < 36; i++)
+            if (inventory.getItem(i).isEmpty()) free++;
+        return free;
+    }
+
+    private static String nether(Minecraft mc) {
+        double x = mc.player.getX(), z = mc.player.getZ();
+        if (mc.level.dimension() == Level.NETHER)
+            return String.format(Locale.ROOT, "Overworld %.0f / %.0f", x * 8, z * 8);
+        if (mc.level.dimension() == Level.OVERWORLD)
+            return String.format(Locale.ROOT, "Nether %.0f / %.0f", x / 8, z / 8);
+        return "Nether --";
+    }
+
+    private static String toolWarning(ItemStack stack) {
+        if (stack.isEmpty() || !stack.isDamageableItem()) return "Tool OK";
+        int left = stack.getMaxDamage() - stack.getDamageValue();
+        return left * 10 <= stack.getMaxDamage() ? "REPAIR SOON: " + left + " uses" : "Tool OK";
     }
 
     private static String ping(Minecraft mc) {

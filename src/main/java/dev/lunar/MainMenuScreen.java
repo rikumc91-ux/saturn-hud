@@ -39,7 +39,7 @@ public class MainMenuScreen extends SaturnScreen {
         Draw.logo(g, width / 2, logoY, 3, 0xFFFFFFFF);
         Draw.centered(g, font, "C  L  I  E  N  T", width / 2, logoY + 25, accent);
         drawButtons(g, mouseX, mouseY);
-        g.text(font, "Nova Client 0.3.0  |  Minecraft 26.3", 4, height - 12, 0xFF8890A8, false);
+        g.text(font, "Nova Client 0.4.0  |  Minecraft 26.3", 4, height - 12, 0xFF8890A8, false);
     }
 
     @Override

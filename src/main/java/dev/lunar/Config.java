@@ -7,16 +7,22 @@ import java.nio.file.Files;
 import java.nio.file.NoSuchFileException;
 import java.nio.file.Path;
 import java.nio.file.StandardCopyOption;
+import java.util.Arrays;
 import java.util.Properties;
+import java.util.stream.Stream;
 import net.fabricmc.loader.api.FabricLoader;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
 class Config {
     static final Logger LOG = LoggerFactory.getLogger("saturnhud");
-    static final String[] IDS = {"FPS", "CPS", "Ping", "Keystrokes", "Armor", "Potions", "Coordinates",
-            "Direction", "Speed", "Clock", "Session", "Day", "Memory", "Server", "Resources", "Held Item",
-            "Watermark"};
+    static final String[] GENERAL = {"FPS", "CPS", "Ping", "Keystrokes", "Armor", "Potions", "Coordinates",
+            "Direction", "Speed", "Clock", "Session", "Memory", "Server", "Watermark"};
+    static final String[] BEDWARS = {"Resources", "Blocks", "Arrows", "Fireballs", "TNT", "Pearls",
+            "Gapples", "Health", "Players", "Held Item"};
+    static final String[] SMP = {"Day", "Weather", "Nether Coords", "Death Point", "Light Level", "Totems",
+            "Food", "XP Level", "Free Slots", "Chunk", "Tool Warning"};
+    static final String[] IDS = Stream.of(GENERAL, BEDWARS, SMP).flatMap(Arrays::stream).toArray(String[]::new);
     static final String[] FEATURES = {"Auto Sprint", "Fullbright", "Zoom"};
     private static final String DEFAULT_ON = "|FPS|CPS|Ping|Keystrokes|Armor|Potions|Coordinates|Watermark|Zoom|";
     static final int[] ACCENTS = {0xFFFF7A66, 0xFF5EE6FF, 0xFFFFC857, 0xFF7DFF9B, 0xFFFF7AB6, 0xFFB28DFF, 0xFFFFFFFF};

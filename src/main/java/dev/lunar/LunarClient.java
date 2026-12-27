@@ -18,6 +18,7 @@ public class LunarClient implements ClientModInitializer {
     static final Config config = new Config();
     static final ArrayDeque<Long> left = new ArrayDeque<>(), right = new ArrayDeque<>();
     static double speed;
+    static String deathPoint = "No death yet";
     private static boolean attack, use;
     private static double lastX, lastZ;
     private static Integer savedFov;
@@ -41,6 +42,9 @@ public class LunarClient implements ClientModInitializer {
             autoSprint(mc);
             fullbright(mc);
             if (mc.player != null) {
+                if (mc.player.isDeadOrDying())
+                    deathPoint = "Died at " + mc.player.getBlockX() + " / " + mc.player.getBlockY()
+                            + " / " + mc.player.getBlockZ();
                 speed = Math.hypot(mc.player.getX() - lastX, mc.player.getZ() - lastZ) * 20;
                 lastX = mc.player.getX();
                 lastZ = mc.player.getZ();
