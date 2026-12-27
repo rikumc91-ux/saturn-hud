@@ -17,7 +17,7 @@ public class MainMenuScreen extends SaturnScreen {
         int w = 180, x = width / 2 - w / 2, y = height / 2 - 24;
         button("Singleplayer", x, y, w, 20, () -> minecraft.gui.setScreen(new SelectWorldScreen(this)));
         button("Multiplayer", x, y + 24, w, 20, () -> minecraft.gui.setScreen(new JoinMultiplayerScreen(this)));
-        button("Options", x, y + 48, 88, 20, () -> minecraft.gui.setScreen(new OptionsScreen(this, minecraft.options, false)));
+        button("Options", x, y + 48, 88, 20, () -> minecraft.gui.setScreen(new OptionsScreen(this, minecraft.options)));
         button("Client Mods", x + 92, y + 48, 88, 20, () -> minecraft.gui.setScreen(new LunarScreen(this)));
         button("Quit Game", x, y + 72, w, 20, () -> minecraft.stop());
         button("Classic Menu", width - 84, height - 22, 80, 18, () -> {
