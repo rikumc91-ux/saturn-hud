@@ -21,17 +21,17 @@ public final class Draw {
         return out;
     }
 
-    /** Rectangle with softly rounded corners. */
+    /** Rectangle with rounded corners, radius up to 6 pixels. */
     public static void round(GuiGraphicsExtractor g, int x, int y, int w, int h, int color) {
-        if (w < 6 || h < 6) {
-            g.fill(x, y, x + w, y + h, color);
-            return;
+        if (w <= 0 || h <= 0) return;
+        int r = Math.min(6, Math.min(w, h) / 2);
+        for (int i = 0; i < r; i++) {
+            double dy = r - i - 0.5;
+            int inset = r - (int) Math.round(Math.sqrt(r * r - dy * dy));
+            g.fill(x + inset, y + i, x + w - inset, y + i + 1, color);
+            g.fill(x + inset, y + h - i - 1, x + w - inset, y + h - i, color);
         }
-        g.fill(x + 2, y, x + w - 2, y + 1, color);
-        g.fill(x + 1, y + 1, x + w - 1, y + 2, color);
-        g.fill(x, y + 2, x + w, y + h - 2, color);
-        g.fill(x + 1, y + h - 2, x + w - 1, y + h - 1, color);
-        g.fill(x + 2, y + h - 1, x + w - 2, y + h, color);
+        g.fill(x, y + r, x + w, y + h - r, color);
     }
 
     public static void centered(GuiGraphicsExtractor g, Font font, String s, int cx, int y, int color) {

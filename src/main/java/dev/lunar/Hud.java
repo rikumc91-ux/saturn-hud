@@ -34,7 +34,7 @@ class Hud {
 
     static int[] size(Minecraft mc, String id) {
         return switch (id) {
-            case "Keystrokes" -> new int[] {70, 87};
+            case "Keystrokes" -> new int[] {88, 106};
             case "Armor" -> new int[] {54, Math.max(1, gear(mc).size()) * 18 + 2};
             case "Potions" -> new int[] {110, Math.max(1, effects(mc).size()) * 12 + 2};
             default -> new int[] {mc.font.width(text(mc, id)) + 12, 14};
@@ -124,15 +124,15 @@ class Hud {
     }
 
     private static void keystrokes(GuiGraphicsExtractor g, Minecraft mc) {
-        key(g, mc, 0, "W", null, 24, 0, 22, 22);
-        key(g, mc, 1, "A", null, 0, 24, 22, 22);
-        key(g, mc, 2, "S", null, 24, 24, 22, 22);
-        key(g, mc, 3, "D", null, 48, 24, 22, 22);
-        key(g, mc, 4, "LMB", LunarClient.left.size() + " CPS", 0, 48, 34, 22);
-        key(g, mc, 5, "RMB", LunarClient.right.size() + " CPS", 36, 48, 34, 22);
+        key(g, mc, 0, "W", null, 30, 0, 28, 28);
+        key(g, mc, 1, "A", null, 0, 30, 28, 28);
+        key(g, mc, 2, "S", null, 30, 30, 28, 28);
+        key(g, mc, 3, "D", null, 60, 30, 28, 28);
+        key(g, mc, 4, "LMB", LunarClient.left.size() + " CPS", 0, 60, 43, 26);
+        key(g, mc, 5, "RMB", LunarClient.right.size() + " CPS", 45, 60, 43, 26);
         float t = PRESS[6];
-        Draw.round(g, 0, 72, 70, 15, Draw.mix(PANEL, Draw.alpha(LunarClient.config.accent(), 0.92f), t));
-        g.fill(20, 79, 50, 81, Draw.mix(0xFFFFFFFF, 0xFF0A0D16, t));
+        Draw.round(g, 0, 88, 88, 18, Draw.mix(PANEL, Draw.alpha(LunarClient.config.accent(), 0.92f), t));
+        g.fill(28, 96, 60, 98, Draw.mix(0xFFFFFFFF, 0xFF0A0D16, t));
     }
 
     private static List<ItemStack> gear(Minecraft mc) {

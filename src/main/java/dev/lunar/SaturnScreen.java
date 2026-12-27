@@ -17,7 +17,7 @@ abstract class SaturnScreen extends Screen {
         final BooleanSupplier state;
         final Runnable action;
         float hover;
-        boolean tile;
+        int style;
 
         Btn(Hud.Box box, String label, BooleanSupplier state, Runnable action) {
             this.box = box;
@@ -50,7 +50,14 @@ abstract class SaturnScreen extends Screen {
     /** Selectable tile: filled underline while its state is true. */
     protected void tab(String label, int x, int y, int w, int h, BooleanSupplier state, Runnable action) {
         Btn b = new Btn(new Hud.Box(x, y, w, h), label, state, action);
-        b.tile = true;
+        b.style = 1;
+        buttons.add(b);
+    }
+
+    /** Module card: icon, name and switch. */
+    protected void card(String label, int x, int y, int w, int h, BooleanSupplier state, Runnable action) {
+        Btn b = new Btn(new Hud.Box(x, y, w, h), label, state, action);
+        b.style = 2;
         buttons.add(b);
     }
 
@@ -61,14 +68,22 @@ abstract class SaturnScreen extends Screen {
             b.hover += ((box.contains(mouseX, mouseY) ? 1f : 0f) - b.hover) * 0.25f;
             Draw.round(g, box.x(), box.y(), box.w(), box.h(), Draw.mix(0xC0251533, 0xF0432552, b.hover));
             int textY = box.y() + (box.h() - 8) / 2;
-            if (b.tile) {
+            if (b.style == 1) {
                 boolean on = b.state.getAsBoolean();
-                if (on) {
-                    Draw.round(g, box.x(), box.y(), box.w(), box.h(), Draw.alpha(accent, 0.28f));
-                    g.fill(box.x() + 3, box.y() + box.h() - 3, box.x() + box.w() - 3, box.y() + box.h() - 1, accent);
-                }
-                Draw.centered(g, font, font.plainSubstrByWidth(b.label, box.w() - 4), box.x() + box.w() / 2,
-                        textY, on ? 0xFFFFFFFF : 0xFF9A8AA8);
+                if (on) Draw.round(g, box.x(), box.y(), box.w(), box.h(), accent);
+                Draw.centered(g, font, b.label, box.x() + box.w() / 2, textY, on ? 0xFF1B0B14 : 0xFFB7A8C6);
+            } else if (b.style == 2) {
+                boolean on = b.state.getAsBoolean();
+                int edge = on ? Draw.alpha(accent, 0.65f) : 0x30FFFFFF;
+                Draw.round(g, box.x(), box.y(), box.w(), box.h(), edge);
+                Draw.round(g, box.x() + 1, box.y() + 1, box.w() - 2, box.h() - 2,
+                        Draw.mix(on ? 0xFF3A1D30 : 0xFF21172D, 0xFF4A2A48, b.hover * 0.6f));
+                int sx = box.x() + box.w() - 22;
+                Draw.round(g, sx, box.y() + 5, 16, 8, on ? accent : 0xFF453755);
+                Draw.round(g, sx + (on ? 9 : 1), box.y() + 6, 6, 6, 0xFFFFFFFF);
+                if (box.h() >= 32) Icons.draw(g, b.label, box.x() + 7, box.y() + 6, on ? accent : 0xFFA797B8);
+                g.text(font, font.plainSubstrByWidth(b.label, box.w() - 10), box.x() + 7, box.y() + box.h() - 12,
+                        on ? 0xFFFFFFFF : 0xFFA797B8, false);
             } else if (b.state == null) {
                 int grow = (int) ((box.w() - 8) * b.hover / 2);
                 g.fill(box.x() + box.w() / 2 - grow, box.y() + box.h() - 2,

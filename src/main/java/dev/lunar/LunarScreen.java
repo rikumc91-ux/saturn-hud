@@ -14,9 +14,9 @@ public class LunarScreen extends SaturnScreen {
         this.parent = parent;
     }
 
-    private int panelW() { return Math.min(400, width - 8); }
+    private int panelW() { return Math.min(480, width - 8); }
 
-    private int panelH() { return Math.min(222, height - 4); }
+    private int panelH() { return Math.min(270, height - 4); }
 
     @Override
     protected void layout() {
@@ -30,12 +30,12 @@ public class LunarScreen extends SaturnScreen {
                 rebuildWidgets();
             });
         }
-        int y = top + 50;
-        if (tab == 0) tiles(Config.GENERAL, 4, left, y, inner, 27);
-        else if (tab == 1) tiles(Config.PVP, 3, left, y, inner, 27);
-        else if (tab == 2) tiles(Config.BEDWARS, 4, left, y, inner, 27);
-        else if (tab == 3) tiles(Config.SMP, 3, left, y, inner, 27);
-        else if (tab == 4) tiles(Config.FEATURES, 2, left, y, inner, 44);
+        int y = top + 52;
+        if (tab == 0) cards(Config.GENERAL, 5, left, y, inner);
+        else if (tab == 1) cards(Config.PVP, 4, left, y, inner);
+        else if (tab == 2) cards(Config.BEDWARS, 5, left, y, inner);
+        else if (tab == 3) cards(Config.SMP, 4, left, y, inner);
+        else if (tab == 4) cards(Config.FEATURES, 2, left, y, inner);
         else {
             int w = (inner - 4) / 2;
             button("Theme colour", left, y, w, 30, () -> LunarClient.config.nextTheme());
@@ -46,14 +46,19 @@ public class LunarScreen extends SaturnScreen {
                     () -> LunarClient.config.flag("titleScreen", true),
                     () -> LunarClient.config.set("titleScreen", !LunarClient.config.flag("titleScreen", true)));
         }
-        button("Done", width / 2 - 45, top + panelH() - 22, 90, 18, this::onClose);
+        button("Move HUD", left + inner - 164, top + panelH() - 22, 80, 18,
+                () -> minecraft.gui.setScreen(new HudEditorScreen(this)));
+        button("Done", left + inner - 80, top + panelH() - 22, 80, 18, this::onClose);
     }
 
-    private void tiles(String[] ids, int columns, int left, int y, int inner, int h) {
+    /** Card grid that shrinks its rows to fit short screens. */
+    private void cards(String[] ids, int columns, int left, int y, int inner) {
+        int rows = (ids.length + columns - 1) / columns;
+        int h = Math.max(20, Math.min(46, (panelH() - 52 - 26) / rows - 4));
         int w = (inner - (columns - 1) * 4) / columns;
         for (int i = 0; i < ids.length; i++) {
             String id = ids[i];
-            tab(id, left + (i % columns) * (w + 4), y + (i / columns) * (h + 3), w, h,
+            card(id, left + (i % columns) * (w + 4), y + (i / columns) * (h + 4), w, h,
                     () -> LunarClient.config.on(id),
                     () -> LunarClient.config.set(id, !LunarClient.config.on(id)));
         }
@@ -68,6 +73,7 @@ public class LunarScreen extends SaturnScreen {
         g.text(font, "NOVA CLIENT", x + 30, y + 9, 0xFFFFFFFF, false);
         String size = "HUD " + Math.round(LunarClient.config.scale() * 100) + "%";
         g.text(font, size, x + panelW() - 10 - font.width(size), y + 9, accent, false);
+        Draw.round(g, x + 6, y + 24, panelW() - 12, 22, 0x18FFFFFF);
         drawButtons(g, mouseX, mouseY);
     }
 
