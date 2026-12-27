@@ -16,6 +16,8 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.LightLayer;
+import net.minecraft.world.phys.BlockHitResult;
+import net.minecraft.world.phys.HitResult;
 
 /** Lays out, measures and draws every HUD module. */
 class Hud {
@@ -232,6 +234,14 @@ class Hud {
             case "Free Slots" -> "Free slots " + freeSlots(mc);
             case "Chunk" -> "Chunk " + (mc.player.getBlockX() >> 4) + ", " + (mc.player.getBlockZ() >> 4);
             case "Tool Warning" -> toolWarning(mc.player.getMainHandItem());
+            case "Combo" -> Combat.combo() + " Combo";
+            case "Reach" -> Combat.reach();
+            case "Compass" -> compass(mc.player.getYRot());
+            case "Angle" -> String.format(Locale.ROOT, "Yaw %.1f  Pitch %.1f",
+                    wrap(mc.player.getYRot()), mc.player.getXRot());
+            case "Looking At" -> lookingAt(mc);
+            case "Stopwatch" -> stopwatch();
+            case "Packs" -> "Packs " + mc.getResourcePackRepository().getSelectedIds().size();
             default -> id;
         };
     }
@@ -268,6 +278,39 @@ class Hud {
         if (stack.isEmpty() || !stack.isDamageableItem()) return "Tool OK";
         int left = stack.getMaxDamage() - stack.getDamageValue();
         return left * 10 <= stack.getMaxDamage() ? "REPAIR SOON: " + left + " uses" : "Tool OK";
+    }
+
+    private static float wrap(float degrees) {
+        float d = degrees % 360f;
+        if (d >= 180f) d -= 360f;
+        if (d < -180f) d += 360f;
+        return d;
+    }
+
+    /** Heading with its two neighbours. Yaw 0 faces south. */
+    private static String compass(float yaw) {
+        String[] points = {"S", "SW", "W", "NW", "N", "NE", "E", "SE"};
+        int i = Math.floorMod(Math.round(yaw / 45f), 8);
+        return points[(i + 7) % 8] + "   [ " + points[i] + " ]   " + points[(i + 1) % 8];
+    }
+
+    private static String lookingAt(Minecraft mc) {
+        if (mc.hitResult instanceof BlockHitResult hit && hit.getType() == HitResult.Type.BLOCK)
+            return mc.level.getBlockState(hit.getBlockPos()).getBlock().getName().getString();
+        return "Looking at nothing";
+    }
+
+    private static String stopwatch() {
+        long tenths = (System.nanoTime() - LunarClient.stopwatchStart) / 100_000_000L;
+        return String.format(Locale.ROOT, "%02d:%02d.%d", tenths / 600, tenths / 10 % 60, tenths % 10);
+    }
+
+    static void crosshair(GuiGraphicsExtractor g) {
+        int x = g.guiWidth() / 2, y = g.guiHeight() / 2, color = LunarClient.config.accent();
+        g.fill(x - 6, y, x - 2, y + 1, color);
+        g.fill(x + 3, y, x + 7, y + 1, color);
+        g.fill(x, y - 6, x + 1, y - 2, color);
+        g.fill(x, y + 3, x + 1, y + 7, color);
     }
 
     private static String ping(Minecraft mc) {

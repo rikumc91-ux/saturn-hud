@@ -18,6 +18,7 @@ public class LunarClient implements ClientModInitializer {
     static final Config config = new Config();
     static final ArrayDeque<Long> left = new ArrayDeque<>(), right = new ArrayDeque<>();
     static double speed;
+    static long stopwatchStart = System.nanoTime();
     static String deathPoint = "No death yet";
     private static boolean attack, use;
     private static double lastX, lastZ;
@@ -27,6 +28,7 @@ public class LunarClient implements ClientModInitializer {
     @Override
     public void onInitializeClient() {
         config.load();
+        Combat.register();
         var category = KeyMapping.Category.register(Identifier.fromNamespaceAndPath("lunarclient", "main"));
         var menu = KeyMappingHelper.registerKeyMapping(new KeyMapping("key.lunarclient.menu",
                 InputConstants.Type.KEYBOARD, InputConstants.KEY_RSHIFT, category));
@@ -40,6 +42,8 @@ public class LunarClient implements ClientModInitializer {
                 mc.gui.setScreen(new MainMenuScreen());
             zoom(mc, config.on("Zoom") && zoom.isDown() && mc.gui.screen() == null);
             autoSprint(mc);
+            Combat.tick(mc);
+            if (!config.on("Stopwatch")) stopwatchStart = System.nanoTime();
             fullbright(mc);
             if (mc.player != null) {
                 if (mc.player.isDeadOrDying())
@@ -58,6 +62,7 @@ public class LunarClient implements ClientModInitializer {
             sampleClicks(mc);
             if (mc.gui.screen() instanceof HudEditorScreen) return;
             Hud.drawAll(g, mc, false);
+            if (config.on("Crosshair") && mc.gui.screen() == null) Hud.crosshair(g);
         });
     }
 

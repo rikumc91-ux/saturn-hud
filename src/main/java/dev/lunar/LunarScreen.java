@@ -5,7 +5,7 @@ import net.minecraft.client.gui.screens.Screen;
 
 /** Tabbed client menu. */
 public class LunarScreen extends SaturnScreen {
-    private static final String[] TABS = {"HUD", "BedWars", "SMP", "Gameplay", "Settings"};
+    private static final String[] TABS = {"HUD", "PvP", "BedWars", "SMP", "Extras", "Settings"};
     private static int tab;
     private final Screen parent;
 
@@ -32,9 +32,10 @@ public class LunarScreen extends SaturnScreen {
         }
         int y = top + 50;
         if (tab == 0) tiles(Config.GENERAL, 4, left, y, inner, 27);
-        else if (tab == 1) tiles(Config.BEDWARS, 3, left, y, inner, 27);
-        else if (tab == 2) tiles(Config.SMP, 3, left, y, inner, 27);
-        else if (tab == 3) tiles(Config.FEATURES, 3, left, y, inner, 44);
+        else if (tab == 1) tiles(Config.PVP, 3, left, y, inner, 27);
+        else if (tab == 2) tiles(Config.BEDWARS, 3, left, y, inner, 27);
+        else if (tab == 3) tiles(Config.SMP, 3, left, y, inner, 27);
+        else if (tab == 4) tiles(Config.FEATURES, 2, left, y, inner, 44);
         else {
             int w = (inner - 4) / 2;
             button("Theme colour", left, y, w, 30, () -> LunarClient.config.nextTheme());

@@ -22,8 +22,9 @@ class Config {
             "Gapples", "Health", "Players", "Held Item"};
     static final String[] SMP = {"Day", "Weather", "Nether Coords", "Death Point", "Light Level", "Totems",
             "Food", "XP Level", "Free Slots", "Chunk", "Tool Warning"};
-    static final String[] IDS = Stream.of(GENERAL, BEDWARS, SMP).flatMap(Arrays::stream).toArray(String[]::new);
-    static final String[] FEATURES = {"Auto Sprint", "Fullbright", "Zoom"};
+    static final String[] PVP = {"Combo", "Reach", "Compass", "Angle", "Looking At", "Stopwatch", "Packs"};
+    static final String[] IDS = Stream.of(GENERAL, BEDWARS, SMP, PVP).flatMap(Arrays::stream).toArray(String[]::new);
+    static final String[] FEATURES = {"Auto Sprint", "Fullbright", "Zoom", "Crosshair"};
     private static final String DEFAULT_ON = "|FPS|CPS|Ping|Keystrokes|Armor|Potions|Coordinates|Watermark|Zoom|";
     static final int[] ACCENTS = {0xFFFF7A66, 0xFF5EE6FF, 0xFFFFC857, 0xFF7DFF9B, 0xFFFF7AB6, 0xFFB28DFF, 0xFFFFFFFF};
 
