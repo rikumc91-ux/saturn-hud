@@ -9,22 +9,37 @@ import net.fabricmc.fabric.api.client.rendering.v1.hud.HudElementRegistry;
 import net.fabricmc.fabric.api.client.rendering.v1.hud.VanillaHudElements;
 import net.minecraft.client.KeyMapping;
 import net.minecraft.client.Minecraft;
+import net.minecraft.client.gui.screens.TitleScreen;
 import net.minecraft.resources.Identifier;
 
 public class LunarClient implements ClientModInitializer {
     static final Config config = new Config();
     static final ArrayDeque<Long> left = new ArrayDeque<>(), right = new ArrayDeque<>();
-    static boolean attack, use;
+    static double speed;
+    private static boolean attack, use;
+    private static double lastX, lastZ;
+    private static Integer savedFov;
 
     @Override
     public void onInitializeClient() {
         config.load();
-        var key = KeyMappingHelper.registerKeyMapping(new KeyMapping("key.lunarclient.menu",
-                InputConstants.Type.KEYBOARD, InputConstants.KEY_RSHIFT,
-                KeyMapping.Category.register(Identifier.fromNamespaceAndPath("lunarclient", "main"))));
+        var category = KeyMapping.Category.register(Identifier.fromNamespaceAndPath("lunarclient", "main"));
+        var menu = KeyMappingHelper.registerKeyMapping(new KeyMapping("key.lunarclient.menu",
+                InputConstants.Type.KEYBOARD, InputConstants.KEY_RSHIFT, category));
+        var zoom = KeyMappingHelper.registerKeyMapping(new KeyMapping("key.lunarclient.zoom",
+                InputConstants.Type.KEYBOARD, InputConstants.KEY_C, category));
 
         ClientTickEvents.END_CLIENT_TICK.register(mc -> {
-            while (key.consumeClick()) if (mc.gui.screen() == null) mc.gui.setScreen(new LunarScreen());
+            while (menu.consumeClick())
+                if (mc.gui.screen() == null) mc.gui.setScreen(new LunarScreen(null));
+            if (!MainMenuScreen.vanilla && mc.gui.screen() != null && mc.gui.screen().getClass() == TitleScreen.class)
+                mc.gui.setScreen(new MainMenuScreen());
+            zoom(mc, zoom.isDown() && mc.gui.screen() == null);
+            if (mc.player != null) {
+                speed = Math.hypot(mc.player.getX() - lastX, mc.player.getZ() - lastZ) * 20;
+                lastX = mc.player.getX();
+                lastZ = mc.player.getZ();
+            }
         });
 
         HudElementRegistry.attachElementBefore(VanillaHudElements.CHAT,
@@ -33,9 +48,19 @@ public class LunarClient implements ClientModInitializer {
             if (mc.player == null) return;
             sampleClicks(mc);
             if (mc.gui.screen() instanceof HudEditorScreen) return;
-            for (String id : Config.IDS)
-                if (config.on(id)) Hud.draw(g, mc, id);
+            Hud.drawAll(g, mc, false);
         });
+    }
+
+    /** Narrows the field of view while the zoom key is held, then restores it. */
+    private static void zoom(Minecraft mc, boolean held) {
+        if (held && savedFov == null) {
+            savedFov = mc.options.fov().get();
+            mc.options.fov().set(30);
+        } else if (!held && savedFov != null) {
+            mc.options.fov().set(savedFov);
+            savedFov = null;
+        }
     }
 
     private static void sampleClicks(Minecraft mc) {

@@ -14,7 +14,17 @@ jobs:
       - uses: gradle/actions/setup-gradle@v4
         with:
           gradle-version: '9.6.0'
-      - run: gradle build --stacktrace
+      - run: |
+          set -o pipefail
+          gradle build --stacktrace 2>&1 | tee build.log || { grep -E "error:|symbol:|location:" build.log | head -60 | awk '{printf "%s%%0A", $0}' | sed 's/^/::error::/'; echo; exit 1; }
+      - name: Check mixin targets
+        run: |
+          for jar in $(find ~/.gradle .gradle -name '*.jar' 2>/dev/null); do
+            if unzip -l "$jar" 2>/dev/null | grep -q 'net/minecraft/client/gui/screens/LoadingOverlay.class'; then
+              echo "::notice::$(javap -p -cp "$jar" net.minecraft.client.gui.screens.LoadingOverlay | tr '\n' ' ')"
+              break
+            fi
+          done
       - uses: actions/upload-artifact@v4
         with:
           name: saturn-hud-jar
@@ -24,9 +34,9 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          cp build/libs/lunar-client-0.1.0.jar saturn-hud-0.1.0.jar
-          if gh release view v0.1.0 >/dev/null 2>&1; then
-            gh release upload v0.1.0 saturn-hud-0.1.0.jar --clobber
+          cp build/libs/lunar-client-0.2.0.jar saturn-hud-0.2.0.jar
+          if gh release view v0.2.0 >/dev/null 2>&1; then
+            gh release upload v0.2.0 saturn-hud-0.2.0.jar --clobber
           else
-            gh release create v0.1.0 saturn-hud-0.1.0.jar --target "$GITHUB_SHA" --title "Saturn HUD 0.1.0" --notes "Fabric mod for Minecraft 26.3. Needs Fabric Loader and Fabric API."
+            gh release create v0.2.0 saturn-hud-0.2.0.jar --target "$GITHUB_SHA" --title "Saturn HUD 0.2.0" --notes "Fabric mod for Minecraft 26.3. Needs Fabric Loader and Fabric API."
           fi

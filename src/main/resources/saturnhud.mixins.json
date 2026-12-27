@@ -1,0 +1,1 @@
+{"required":true,"package":"dev.lunar.mixin","compatibilityLevel":"JAVA_25","client":["LoadingOverlayMixin"],"injectors":{"defaultRequire":0}}

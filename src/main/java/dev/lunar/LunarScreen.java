@@ -1,46 +1,53 @@
 package dev.lunar;
 
 import net.minecraft.client.gui.GuiGraphicsExtractor;
-import net.minecraft.client.gui.components.Button;
 import net.minecraft.client.gui.screens.Screen;
-import net.minecraft.network.chat.Component;
 
-public class LunarScreen extends Screen {
-    public LunarScreen() { super(Component.literal("SATURN HUD")); }
+/** Module menu. */
+public class LunarScreen extends SaturnScreen {
+    private final Screen parent;
+
+    public LunarScreen(Screen parent) {
+        super("Saturn Client");
+        this.parent = parent;
+    }
+
+    private int panelW() { return Math.min(380, width - 8); }
+
+    private int panelH() { return 34 + ((Config.IDS.length + 2) / 3) * 22 + 30; }
 
     @Override
-    protected void init() {
-        int w = Math.min(130, (width - 40) / 2), x = width / 2 - w - 4, y = height / 2 - 85;
+    protected void layout() {
+        int x = (width - panelW()) / 2 + 8, y = (height - panelH()) / 2 + 30;
+        int w = (panelW() - 24) / 3;
         for (int i = 0; i < Config.IDS.length; i++) {
             String id = Config.IDS[i];
-            addRenderableWidget(Button.builder(label(id), b -> {
-                LunarClient.config.toggle(id);
-                b.setMessage(label(id));
-            }).bounds(x + (i % 2) * (w + 8), y + (i / 2) * 22, w, 20).build());
+            toggle(id, x + (i % 3) * (w + 4), y + (i / 3) * 22, w, 19,
+                    () -> LunarClient.config.on(id),
+                    () -> LunarClient.config.set(id, !LunarClient.config.on(id)));
         }
-        int bottom = y + ((Config.IDS.length + 1) / 2) * 22 + 6;
-        addRenderableWidget(Button.builder(Component.literal("Move HUD"),
-                b -> minecraft.gui.setScreen(new HudEditorScreen(this))).bounds(x, bottom, w, 20).build());
-        addRenderableWidget(Button.builder(Component.literal("Theme"),
-                b -> LunarClient.config.nextTheme()).bounds(x + w + 8, bottom, w, 20).build());
-        addRenderableWidget(Button.builder(Component.literal("Done"),
-                b -> onClose()).bounds(width / 2 - 50, bottom + 24, 100, 20).build());
+        int by = y + ((Config.IDS.length + 2) / 3) * 22 + 6;
+        int bw = (panelW() - 28) / 4;
+        button("Move HUD", x, by, bw, 20, () -> minecraft.gui.setScreen(new HudEditorScreen(this)));
+        button("Theme", x + (bw + 4), by, bw, 20, () -> LunarClient.config.nextTheme());
+        button("HUD Size", x + 2 * (bw + 4), by, bw, 20, () -> LunarClient.config.nextScale());
+        button("Done", x + 3 * (bw + 4), by, bw, 20, this::onClose);
     }
 
     @Override
     public void extractRenderState(GuiGraphicsExtractor g, int mouseX, int mouseY, float delta) {
-        int half = Math.min(150, width / 2 - 4), top = height / 2 - 108;
-        g.fill(width / 2 - half, top, width / 2 + half, top + 220, 0xB0101620);
-        g.fill(width / 2 - half, top, width / 2 + half, top + 2, LunarClient.config.accent());
-        String heading = "SATURN HUD";
-        g.text(font, heading, (width - font.width(heading)) / 2, top + 9, LunarClient.config.accent(), true);
-        super.extractRenderState(g, mouseX, mouseY, delta);
-    }
-
-    private Component label(String id) {
-        return Component.literal(id + "  |  " + (LunarClient.config.on(id) ? "ON" : "OFF"));
+        int x = (width - panelW()) / 2, y = (height - panelH()) / 2;
+        Draw.round(g, x, y, panelW(), panelH(), 0xE60B0F1C);
+        Draw.planet(g, x + 22, y + 15, 6, LunarClient.config.accent(), 1f);
+        g.text(font, "SATURN CLIENT", x + 40, y + 11, 0xFFFFFFFF, false);
+        String size = "HUD " + Math.round(LunarClient.config.scale() * 100) + "%";
+        g.text(font, size, x + panelW() - 10 - font.width(size), y + 11, LunarClient.config.accent(), false);
+        g.fill(x + 8, y + 25, x + panelW() - 8, y + 26, Draw.alpha(LunarClient.config.accent(), 0.6f));
+        drawButtons(g, mouseX, mouseY);
     }
 
     @Override
-    public boolean isPauseScreen() { return false; }
+    public void onClose() {
+        minecraft.gui.setScreen(parent);
+    }
 }

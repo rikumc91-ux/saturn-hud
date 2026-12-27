@@ -2,47 +2,220 @@ package dev.lunar;
 
 import java.time.LocalTime;
 import java.time.format.DateTimeFormatter;
+import java.util.ArrayList;
+import java.util.List;
 import java.util.Locale;
+import net.minecraft.client.KeyMapping;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
+import net.minecraft.world.effect.MobEffectInstance;
+import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 
+/** Lays out, measures and draws every HUD module. */
 class Hud {
-    static final long START = System.nanoTime();
+    private static final long START = System.nanoTime();
+    private static final int PANEL = 0x8C0A0D16;
+    private static final EquipmentSlot[] GEAR = {EquipmentSlot.HEAD, EquipmentSlot.CHEST,
+            EquipmentSlot.LEGS, EquipmentSlot.FEET, EquipmentSlot.MAINHAND};
+    private static final float[] PRESS = new float[7];
+    private static long lastFrame = System.nanoTime();
 
-    static String text(Minecraft mc, String id) {
-        if (mc.player == null) return id;
+    record Box(int x, int y, int w, int h) {
+        boolean contains(double px, double py) { return px >= x && px < x + w && py >= y && py < y + h; }
+    }
+
+    static int[] size(Minecraft mc, String id) {
         return switch (id) {
-            case "FPS" -> mc.getFps() + " FPS";
-            case "Coordinates" -> String.format(Locale.ROOT, "XYZ %.0f / %.0f / %.0f",
-                    mc.player.getX(), mc.player.getY(), mc.player.getZ());
-            case "CPS" -> LunarClient.left.size() + " | " + LunarClient.right.size() + " CPS";
-            case "Keystrokes" -> (mc.options.keyUp.isDown() ? "[W] " : " W  ")
-                    + (mc.options.keyLeft.isDown() ? "[A] " : " A  ")
-                    + (mc.options.keyDown.isDown() ? "[S] " : " S  ")
-                    + (mc.options.keyRight.isDown() ? "[D] " : " D  ")
-                    + (mc.options.keyJump.isDown() ? "[SPACE]" : " SPACE ");
-            case "Clock" -> LocalTime.now().format(DateTimeFormatter.ofPattern("HH:mm"));
-            case "Ping" -> ping(mc);
-            case "Direction" -> "Facing " + mc.player.getDirection().getName().toUpperCase(Locale.ROOT);
-            case "Resources" -> "Iron " + count(mc, Items.IRON_INGOT) + "  Gold " + count(mc, Items.GOLD_INGOT)
-                    + "  Diamond " + count(mc, Items.DIAMOND) + "  Emerald " + count(mc, Items.EMERALD);
-            case "Durability" -> durability(mc.player.getMainHandItem());
-            case "Session" -> session();
-            default -> "SATURN HUD";
+            case "Keystrokes" -> new int[] {70, 87};
+            case "Armor" -> new int[] {54, Math.max(1, gear(mc).size()) * 18 + 2};
+            case "Potions" -> new int[] {110, Math.max(1, effects(mc).size()) * 12 + 2};
+            default -> new int[] {mc.font.width(text(mc, id)) + 12, 14};
         };
     }
 
-    static String ping(Minecraft mc) {
-        var connection = mc.getConnection();
-        if (connection == null) return "Ping --";
-        var info = connection.getPlayerInfo(mc.player.getUUID());
-        return info == null ? "Ping --" : "Ping " + info.getLatency() + " ms";
+    /** Screen position in real GUI pixels, after scaling and clamping. */
+    static Box box(Minecraft mc, String id, int screenW, int screenH) {
+        float scale = LunarClient.config.scale();
+        int[] size = size(mc, id);
+        int w = Math.round(size[0] * scale), h = Math.round(size[1] * scale);
+        int x, y;
+        if (LunarClient.config.placed(id)) {
+            x = LunarClient.config.number(id + ".x", 4);
+            y = LunarClient.config.number(id + ".y", 4);
+        } else if (id.equals("Keystrokes")) {
+            x = 4;
+            y = screenH / 2 - 20;
+        } else if (id.equals("Armor")) {
+            x = screenW - w - 4;
+            y = screenH / 2 - h / 2;
+        } else if (id.equals("Potions")) {
+            x = screenW - w - 4;
+            y = screenH - h - 30;
+        } else {
+            x = 4;
+            y = 4;
+            for (String other : Config.IDS) {
+                if (other.equals(id)) break;
+                if (LunarClient.config.on(other) && !other.equals("Keystrokes") && !other.equals("Armor")
+                        && !other.equals("Potions")) y += Math.round(16 * scale);
+            }
+        }
+        return new Box(Math.max(0, Math.min(x, screenW - w)), Math.max(0, Math.min(y, screenH - h)), w, h);
     }
 
-    static int count(Minecraft mc, Item item) {
+    static void drawAll(GuiGraphicsExtractor g, Minecraft mc, boolean editing) {
+        long now = System.nanoTime();
+        float step = Math.min(1f, (now - lastFrame) / 90_000_000f);
+        lastFrame = now;
+        KeyMapping[] keys = {mc.options.keyUp, mc.options.keyLeft, mc.options.keyDown, mc.options.keyRight,
+                mc.options.keyAttack, mc.options.keyUse, mc.options.keyJump};
+        for (int i = 0; i < keys.length; i++)
+            PRESS[i] += ((keys[i].isDown() ? 1f : 0f) - PRESS[i]) * step;
+
+        float scale = LunarClient.config.scale();
+        for (String id : Config.IDS) {
+            if (!LunarClient.config.on(id)) continue;
+            Box box = box(mc, id, g.guiWidth(), g.guiHeight());
+            g.pose().pushMatrix();
+            g.pose().translate(box.x(), box.y());
+            g.pose().scale(scale, scale);
+            int[] size = size(mc, id);
+            switch (id) {
+                case "Keystrokes" -> keystrokes(g, mc);
+                case "Armor" -> armor(g, mc, editing);
+                case "Potions" -> potions(g, mc, editing);
+                default -> label(g, mc, text(mc, id), size[0]);
+            }
+            g.pose().popMatrix();
+            if (editing) outline(g, box, LunarClient.config.accent());
+        }
+    }
+
+    private static void outline(GuiGraphicsExtractor g, Box b, int color) {
+        g.fill(b.x(), b.y(), b.x() + b.w(), b.y() + 1, color);
+        g.fill(b.x(), b.y() + b.h() - 1, b.x() + b.w(), b.y() + b.h(), color);
+        g.fill(b.x(), b.y(), b.x() + 1, b.y() + b.h(), color);
+        g.fill(b.x() + b.w() - 1, b.y(), b.x() + b.w(), b.y() + b.h(), color);
+    }
+
+    private static void label(GuiGraphicsExtractor g, Minecraft mc, String s, int w) {
+        Draw.round(g, 0, 0, w, 14, PANEL);
+        g.text(mc.font, s, 6, 3, LunarClient.config.accent(), true);
+    }
+
+    private static void key(GuiGraphicsExtractor g, Minecraft mc, int index, String name, String sub,
+                            int x, int y, int w, int h) {
+        float t = PRESS[index];
+        Draw.round(g, x, y, w, h, Draw.mix(PANEL, Draw.alpha(LunarClient.config.accent(), 0.92f), t));
+        int color = Draw.mix(0xFFFFFFFF, 0xFF0A0D16, t);
+        Draw.centered(g, mc.font, name, x + w / 2, y + (sub == null ? (h - 8) / 2 : 3), color);
+        if (sub != null) Draw.centered(g, mc.font, sub, x + w / 2, y + 12, color);
+    }
+
+    private static void keystrokes(GuiGraphicsExtractor g, Minecraft mc) {
+        key(g, mc, 0, "W", null, 24, 0, 22, 22);
+        key(g, mc, 1, "A", null, 0, 24, 22, 22);
+        key(g, mc, 2, "S", null, 24, 24, 22, 22);
+        key(g, mc, 3, "D", null, 48, 24, 22, 22);
+        key(g, mc, 4, "LMB", LunarClient.left.size() + " CPS", 0, 48, 34, 22);
+        key(g, mc, 5, "RMB", LunarClient.right.size() + " CPS", 36, 48, 34, 22);
+        float t = PRESS[6];
+        Draw.round(g, 0, 72, 70, 15, Draw.mix(PANEL, Draw.alpha(LunarClient.config.accent(), 0.92f), t));
+        g.fill(20, 79, 50, 81, Draw.mix(0xFFFFFFFF, 0xFF0A0D16, t));
+    }
+
+    private static List<ItemStack> gear(Minecraft mc) {
+        List<ItemStack> out = new ArrayList<>();
+        if (mc.player == null) return out;
+        for (EquipmentSlot slot : GEAR) {
+            ItemStack stack = mc.player.getItemBySlot(slot);
+            if (!stack.isEmpty()) out.add(stack);
+        }
+        return out;
+    }
+
+    private static void armor(GuiGraphicsExtractor g, Minecraft mc, boolean editing) {
+        List<ItemStack> items = gear(mc);
+        if (items.isEmpty()) {
+            if (editing) label(g, mc, "Armor", 54);
+            return;
+        }
+        Draw.round(g, 0, 0, 54, items.size() * 18 + 2, PANEL);
+        int y = 2;
+        for (ItemStack stack : items) {
+            g.item(stack, 2, y);
+            if (stack.isDamageableItem()) {
+                int left = stack.getMaxDamage() - stack.getDamageValue();
+                float health = left / (float) Math.max(1, stack.getMaxDamage());
+                int color = Draw.mix(0xFFFF5555, 0xFF7DFF9B, Math.max(0, Math.min(1, health)));
+                g.text(mc.font, Integer.toString(left), 22, y + 4, color, true);
+            } else {
+                g.text(mc.font, "x" + stack.getCount(), 22, y + 4, 0xFFFFFFFF, true);
+            }
+            y += 18;
+        }
+    }
+
+    private static List<MobEffectInstance> effects(Minecraft mc) {
+        return mc.player == null ? List.of() : new ArrayList<>(mc.player.getActiveEffects());
+    }
+
+    private static void potions(GuiGraphicsExtractor g, Minecraft mc, boolean editing) {
+        List<MobEffectInstance> active = effects(mc);
+        if (active.isEmpty()) {
+            if (editing) label(g, mc, "Potions", 110);
+            return;
+        }
+        Draw.round(g, 0, 0, 110, active.size() * 12 + 2, PANEL);
+        int y = 3;
+        for (MobEffectInstance effect : active) {
+            String name = effect.getEffect().value().getDisplayName().getString();
+            if (effect.getAmplifier() > 0) name += " " + (effect.getAmplifier() + 1);
+            String time = effect.isInfiniteDuration() ? "--"
+                    : String.format(Locale.ROOT, "%d:%02d", effect.getDuration() / 1200, effect.getDuration() / 20 % 60);
+            g.text(mc.font, mc.font.plainSubstrByWidth(name, 74), 4, y, LunarClient.config.accent(), true);
+            g.text(mc.font, time, 106 - mc.font.width(time), y, 0xFFFFFFFF, true);
+            y += 12;
+        }
+    }
+
+    private static String text(Minecraft mc, String id) {
+        if (id.equals("Watermark")) return "SATURN CLIENT";
+        if (mc.player == null || mc.level == null) return id;
+        return switch (id) {
+            case "FPS" -> mc.getFps() + " FPS";
+            case "CPS" -> LunarClient.left.size() + " | " + LunarClient.right.size() + " CPS";
+            case "Ping" -> ping(mc);
+            case "Coordinates" -> String.format(Locale.ROOT, "XYZ %.0f / %.0f / %.0f",
+                    mc.player.getX(), mc.player.getY(), mc.player.getZ());
+            case "Direction" -> "Facing " + mc.player.getDirection().getName().toUpperCase(Locale.ROOT);
+            case "Speed" -> String.format(Locale.ROOT, "%.1f blocks/s", LunarClient.speed);
+            case "Clock" -> LocalTime.now().format(DateTimeFormatter.ofPattern("HH:mm"));
+            case "Session" -> session();
+            case "Day" -> "Day " + (mc.level.getGameTime() / 24000L + 1);
+            case "Memory" -> {
+                Runtime r = Runtime.getRuntime();
+                yield "Mem " + (r.totalMemory() - r.freeMemory()) / 1048576 + " / " + r.maxMemory() / 1048576 + " MB";
+            }
+            case "Server" -> mc.getCurrentServer() == null ? "Singleplayer" : mc.getCurrentServer().ip;
+            case "Resources" -> "Iron " + count(mc, Items.IRON_INGOT) + "  Gold " + count(mc, Items.GOLD_INGOT)
+                    + "  Dia " + count(mc, Items.DIAMOND) + "  Em " + count(mc, Items.EMERALD);
+            case "Held Item" -> held(mc);
+            default -> id;
+        };
+    }
+
+    private static String ping(Minecraft mc) {
+        var connection = mc.getConnection();
+        if (connection == null) return "-- ms";
+        var info = connection.getPlayerInfo(mc.player.getUUID());
+        return info == null ? "-- ms" : info.getLatency() + " ms";
+    }
+
+    private static int count(Minecraft mc, Item item) {
         var inventory = mc.player.getInventory();
         int total = 0;
         for (int i = 0; i < inventory.getContainerSize(); i++) {
@@ -52,25 +225,14 @@ class Hud {
         return total;
     }
 
-    static String durability(ItemStack stack) {
-        if (stack.isEmpty() || !stack.isDamageableItem()) return "Durability --";
-        return "Durability " + (stack.getMaxDamage() - stack.getDamageValue()) + " / " + stack.getMaxDamage();
+    private static String held(Minecraft mc) {
+        ItemStack stack = mc.player.getMainHandItem();
+        if (stack.isEmpty()) return "Empty hand";
+        return stack.getHoverName().getString() + " x" + count(mc, stack.getItem());
     }
 
-    static String session() {
+    private static String session() {
         long s = (System.nanoTime() - START) / 1_000_000_000L;
         return String.format(Locale.ROOT, "Session %02d:%02d:%02d", s / 3600, s / 60 % 60, s % 60);
-    }
-
-    static int width(Minecraft mc, String id) { return mc.font.width(text(mc, id)) + 8; }
-
-    static void draw(GuiGraphicsExtractor g, Minecraft mc, String id) {
-        String s = text(mc, id);
-        int w = mc.font.width(s) + 8;
-        int x = Math.max(0, Math.min(LunarClient.config.x(id), g.guiWidth() - w));
-        int y = Math.max(0, Math.min(LunarClient.config.y(id), g.guiHeight() - 12));
-        g.fill(x, y, x + w, y + 12, 0x99101620);
-        g.fill(x, y, x + 1, y + 12, LunarClient.config.accent());
-        g.text(mc.font, s, x + 4, y + 2, LunarClient.config.accent(), true);
     }
 }

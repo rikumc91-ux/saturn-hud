@@ -1,0 +1,86 @@
+package dev.lunar;
+
+import com.mojang.blaze3d.platform.InputConstants;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.function.BooleanSupplier;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
+import net.minecraft.client.gui.screens.Screen;
+import net.minecraft.client.input.MouseButtonEvent;
+import net.minecraft.network.chat.Component;
+
+/** Base screen with flat, animated buttons. */
+abstract class SaturnScreen extends Screen {
+    private static final class Btn {
+        final Hud.Box box;
+        final String label;
+        final BooleanSupplier state;
+        final Runnable action;
+        float hover;
+
+        Btn(Hud.Box box, String label, BooleanSupplier state, Runnable action) {
+            this.box = box;
+            this.label = label;
+            this.state = state;
+            this.action = action;
+        }
+    }
+
+    private final List<Btn> buttons = new ArrayList<>();
+
+    SaturnScreen(String title) { super(Component.literal(title)); }
+
+    @Override
+    protected void init() {
+        buttons.clear();
+        layout();
+    }
+
+    protected abstract void layout();
+
+    protected void button(String label, int x, int y, int w, int h, Runnable action) {
+        buttons.add(new Btn(new Hud.Box(x, y, w, h), label, null, action));
+    }
+
+    protected void toggle(String label, int x, int y, int w, int h, BooleanSupplier state, Runnable action) {
+        buttons.add(new Btn(new Hud.Box(x, y, w, h), label, state, action));
+    }
+
+    protected void drawButtons(GuiGraphicsExtractor g, int mouseX, int mouseY) {
+        int accent = LunarClient.config.accent();
+        for (Btn b : buttons) {
+            Hud.Box box = b.box;
+            b.hover += ((box.contains(mouseX, mouseY) ? 1f : 0f) - b.hover) * 0.25f;
+            Draw.round(g, box.x(), box.y(), box.w(), box.h(), Draw.mix(0xC0141A2A, 0xF02A3452, b.hover));
+            int textY = box.y() + (box.h() - 8) / 2;
+            if (b.state == null) {
+                int grow = (int) ((box.w() - 8) * b.hover / 2);
+                g.fill(box.x() + box.w() / 2 - grow, box.y() + box.h() - 2,
+                        box.x() + box.w() / 2 + grow, box.y() + box.h() - 1, accent);
+                Draw.centered(g, font, b.label, box.x() + box.w() / 2, textY, 0xFFFFFFFF);
+            } else {
+                boolean on = b.state.getAsBoolean();
+                g.text(font, b.label, box.x() + 6, textY, on ? 0xFFFFFFFF : 0xFF8890A8, false);
+                int sx = box.x() + box.w() - 22, sy = box.y() + (box.h() - 8) / 2;
+                Draw.round(g, sx, sy, 16, 8, on ? accent : 0xFF3A4158);
+                Draw.round(g, sx + (on ? 9 : 1), sy + 1, 6, 6, 0xFFFFFFFF);
+            }
+        }
+    }
+
+    @Override
+    public boolean mouseClicked(MouseButtonEvent event, boolean doubleClick) {
+        if (event.button() == InputConstants.MOUSE_BUTTON_LEFT) {
+            for (Btn b : List.copyOf(buttons)) {
+                if (b.box.contains(event.x(), event.y())) {
+                    b.action.run();
+                    return true;
+                }
+            }
+        }
+        return super.mouseClicked(event, doubleClick);
+    }
+
+    @Override
+    public boolean isPauseScreen() { return false; }
+}

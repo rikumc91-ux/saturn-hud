@@ -14,15 +14,26 @@ import org.slf4j.LoggerFactory;
 
 class Config {
     static final Logger LOG = LoggerFactory.getLogger("saturnhud");
-    static final String[] IDS = {"FPS", "Coordinates", "CPS", "Keystrokes", "Clock", "Watermark",
-            "Ping", "Direction", "Resources", "Durability", "Session"};
-    static final int[] ACCENTS = {0xFFD9ECFF, 0xFFFFD27F, 0xFF9CFFB0, 0xFFFF9CC8};
+    static final String[] IDS = {"FPS", "CPS", "Ping", "Keystrokes", "Armor", "Potions", "Coordinates",
+            "Direction", "Speed", "Clock", "Session", "Day", "Memory", "Server", "Resources", "Held Item",
+            "Watermark"};
+    private static final String DEFAULT_ON = "|FPS|CPS|Ping|Keystrokes|Armor|Potions|Coordinates|Watermark|";
+    static final int[] ACCENTS = {0xFF5EE6FF, 0xFFFFC857, 0xFF7DFF9B, 0xFFFF7AB6, 0xFFB28DFF, 0xFFFFFFFF};
 
-    final Properties p = new Properties();
-    final Path path = FabricLoader.getInstance().getConfigDir().resolve("lunarclient.properties");
+    private final Properties p = new Properties();
+    private final Path path = FabricLoader.getInstance().getConfigDir().resolve("saturnhud.properties");
 
     boolean on(String id) {
-        return Boolean.parseBoolean(p.getProperty(id, Boolean.toString(id.equals("FPS") || id.equals("Watermark"))));
+        return flag(id, DEFAULT_ON.contains("|" + id + "|"));
+    }
+
+    boolean flag(String key, boolean fallback) {
+        return Boolean.parseBoolean(p.getProperty(key, Boolean.toString(fallback)));
+    }
+
+    void set(String key, boolean value) {
+        p.setProperty(key, Boolean.toString(value));
+        save();
     }
 
     int number(String key, int fallback) {
@@ -34,23 +45,25 @@ class Config {
         }
     }
 
-    int x(String id) { return number(id + ".x", 8); }
-
-    int y(String id) {
-        for (int i = 0; i < IDS.length; i++)
-            if (IDS[i].equals(id)) return number(id + ".y", 8 + i * 15);
-        return number(id + ".y", 8);
-    }
-
-    int accent() { return ACCENTS[Math.floorMod(number("theme", 0), ACCENTS.length)]; }
+    boolean placed(String id) { return p.containsKey(id + ".x"); }
 
     void move(String id, int x, int y) {
         p.setProperty(id + ".x", Integer.toString(x));
         p.setProperty(id + ".y", Integer.toString(y));
     }
 
+    int accent() { return ACCENTS[Math.floorMod(number("theme", 0), ACCENTS.length)]; }
+
     void nextTheme() {
         p.setProperty("theme", Integer.toString(Math.floorMod(number("theme", 0) + 1, ACCENTS.length)));
+        save();
+    }
+
+    float scale() { return Math.max(50, Math.min(150, number("scale", 100))) / 100f; }
+
+    void nextScale() {
+        int next = number("scale", 100) + 25;
+        p.setProperty("scale", Integer.toString(next > 150 ? 50 : next));
         save();
     }
 
@@ -59,11 +72,6 @@ class Config {
             p.remove(id + ".x");
             p.remove(id + ".y");
         }
-        save();
-    }
-
-    void toggle(String id) {
-        p.setProperty(id, Boolean.toString(!on(id)));
         save();
     }
 
