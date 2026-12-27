@@ -10,7 +10,7 @@ import net.minecraft.client.gui.screens.worldselection.SelectWorldScreen;
 public class MainMenuScreen extends SaturnScreen {
     static boolean vanilla;
 
-    public MainMenuScreen() { super("Saturn Client"); }
+    public MainMenuScreen() { super("Nova Client"); }
 
     @Override
     protected void layout() {
@@ -18,7 +18,7 @@ public class MainMenuScreen extends SaturnScreen {
         button("Singleplayer", x, y, w, 20, () -> minecraft.gui.setScreen(new SelectWorldScreen(this)));
         button("Multiplayer", x, y + 24, w, 20, () -> minecraft.gui.setScreen(new JoinMultiplayerScreen(this)));
         button("Options", x, y + 48, 88, 20, () -> minecraft.gui.setScreen(new OptionsScreen(this, minecraft.options)));
-        button("Client Mods", x + 92, y + 48, 88, 20, () -> minecraft.gui.setScreen(new LunarScreen(this)));
+        button("Nova Mods", x + 92, y + 48, 88, 20, () -> minecraft.gui.setScreen(new LunarScreen(this)));
         button("Quit Game", x, y + 72, w, 20, () -> minecraft.stop());
         button("Classic Menu", width - 84, height - 22, 80, 18, () -> {
             vanilla = true;
@@ -34,13 +34,12 @@ public class MainMenuScreen extends SaturnScreen {
     @Override
     public void extractRenderState(GuiGraphicsExtractor g, int mouseX, int mouseY, float delta) {
         int accent = LunarClient.config.accent();
-        int top = Math.max(4, height / 2 - 120);
-        if (height >= 230) Draw.planet(g, width / 2, top + 28, 18, accent, 1f);
+        if (height >= 230) Draw.star(g, width / 2, height / 2 - 88, 22, accent, 1f);
         int logoY = height / 2 - 58;
         Draw.logo(g, width / 2, logoY, 3, 0xFFFFFFFF);
         Draw.centered(g, font, "C  L  I  E  N  T", width / 2, logoY + 25, accent);
         drawButtons(g, mouseX, mouseY);
-        g.text(font, "Saturn Client 0.2.0  |  Minecraft 26.3", 4, height - 12, 0xFF8890A8, false);
+        g.text(font, "Nova Client 0.3.0  |  Minecraft 26.3", 4, height - 12, 0xFF8890A8, false);
     }
 
     @Override

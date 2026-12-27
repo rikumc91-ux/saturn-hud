@@ -17,8 +17,9 @@ class Config {
     static final String[] IDS = {"FPS", "CPS", "Ping", "Keystrokes", "Armor", "Potions", "Coordinates",
             "Direction", "Speed", "Clock", "Session", "Day", "Memory", "Server", "Resources", "Held Item",
             "Watermark"};
-    private static final String DEFAULT_ON = "|FPS|CPS|Ping|Keystrokes|Armor|Potions|Coordinates|Watermark|";
-    static final int[] ACCENTS = {0xFF5EE6FF, 0xFFFFC857, 0xFF7DFF9B, 0xFFFF7AB6, 0xFFB28DFF, 0xFFFFFFFF};
+    static final String[] FEATURES = {"Auto Sprint", "Fullbright", "Zoom"};
+    private static final String DEFAULT_ON = "|FPS|CPS|Ping|Keystrokes|Armor|Potions|Coordinates|Watermark|Zoom|";
+    static final int[] ACCENTS = {0xFFFF7A66, 0xFF5EE6FF, 0xFFFFC857, 0xFF7DFF9B, 0xFFFF7AB6, 0xFFB28DFF, 0xFFFFFFFF};
 
     private final Properties p = new Properties();
     private final Path path = FabricLoader.getInstance().getConfigDir().resolve("saturnhud.properties");

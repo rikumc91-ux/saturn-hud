@@ -3,46 +3,68 @@ package dev.lunar;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.screens.Screen;
 
-/** Module menu. */
+/** Tabbed client menu. */
 public class LunarScreen extends SaturnScreen {
+    private static final String[] TABS = {"HUD", "Gameplay", "Settings"};
+    private static int tab;
     private final Screen parent;
 
     public LunarScreen(Screen parent) {
-        super("Saturn Client");
+        super("Nova Client");
         this.parent = parent;
     }
 
-    private int panelW() { return Math.min(380, width - 8); }
+    private int panelW() { return Math.min(400, width - 8); }
 
-    private int panelH() { return 34 + ((Config.IDS.length + 2) / 3) * 22 + 30; }
+    private int panelH() { return Math.min(222, height - 4); }
 
     @Override
     protected void layout() {
-        int x = (width - panelW()) / 2 + 8, y = (height - panelH()) / 2 + 30;
-        int w = (panelW() - 24) / 3;
-        for (int i = 0; i < Config.IDS.length; i++) {
-            String id = Config.IDS[i];
-            toggle(id, x + (i % 3) * (w + 4), y + (i / 3) * 22, w, 19,
+        int left = (width - panelW()) / 2 + 8, top = (height - panelH()) / 2;
+        int inner = panelW() - 16;
+        int tabW = (inner - 8) / 3;
+        for (int i = 0; i < TABS.length; i++) {
+            int index = i;
+            tab(TABS[i], left + i * (tabW + 4), top + 26, tabW, 18, () -> tab == index, () -> {
+                tab = index;
+                rebuildWidgets();
+            });
+        }
+        int y = top + 50;
+        if (tab == 0) tiles(Config.IDS, 4, left, y, inner, 27);
+        else if (tab == 1) tiles(Config.FEATURES, 3, left, y, inner, 44);
+        else {
+            int w = (inner - 4) / 2;
+            button("Theme colour", left, y, w, 30, () -> LunarClient.config.nextTheme());
+            button("HUD size", left + w + 4, y, w, 30, () -> LunarClient.config.nextScale());
+            button("Move HUD", left, y + 34, w, 30, () -> minecraft.gui.setScreen(new HudEditorScreen(this)));
+            button("Reset HUD positions", left + w + 4, y + 34, w, 30, () -> LunarClient.config.resetPositions());
+            toggle("Nova title screen", left, y + 68, inner, 30,
+                    () -> LunarClient.config.flag("titleScreen", true),
+                    () -> LunarClient.config.set("titleScreen", !LunarClient.config.flag("titleScreen", true)));
+        }
+        button("Done", width / 2 - 45, top + panelH() - 22, 90, 18, this::onClose);
+    }
+
+    private void tiles(String[] ids, int columns, int left, int y, int inner, int h) {
+        int w = (inner - (columns - 1) * 4) / columns;
+        for (int i = 0; i < ids.length; i++) {
+            String id = ids[i];
+            tab(id, left + (i % columns) * (w + 4), y + (i / columns) * (h + 3), w, h,
                     () -> LunarClient.config.on(id),
                     () -> LunarClient.config.set(id, !LunarClient.config.on(id)));
         }
-        int by = y + ((Config.IDS.length + 2) / 3) * 22 + 6;
-        int bw = (panelW() - 28) / 4;
-        button("Move HUD", x, by, bw, 20, () -> minecraft.gui.setScreen(new HudEditorScreen(this)));
-        button("Theme", x + (bw + 4), by, bw, 20, () -> LunarClient.config.nextTheme());
-        button("HUD Size", x + 2 * (bw + 4), by, bw, 20, () -> LunarClient.config.nextScale());
-        button("Done", x + 3 * (bw + 4), by, bw, 20, this::onClose);
     }
 
     @Override
     public void extractRenderState(GuiGraphicsExtractor g, int mouseX, int mouseY, float delta) {
         int x = (width - panelW()) / 2, y = (height - panelH()) / 2;
-        Draw.round(g, x, y, panelW(), panelH(), 0xE60B0F1C);
-        Draw.planet(g, x + 22, y + 15, 6, LunarClient.config.accent(), 1f);
-        g.text(font, "SATURN CLIENT", x + 40, y + 11, 0xFFFFFFFF, false);
+        int accent = LunarClient.config.accent();
+        Draw.round(g, x, y, panelW(), panelH(), 0xEE160C22);
+        Draw.star(g, x + 17, y + 13, 8, accent, 1f);
+        g.text(font, "NOVA CLIENT", x + 30, y + 9, 0xFFFFFFFF, false);
         String size = "HUD " + Math.round(LunarClient.config.scale() * 100) + "%";
-        g.text(font, size, x + panelW() - 10 - font.width(size), y + 11, LunarClient.config.accent(), false);
-        g.fill(x + 8, y + 25, x + panelW() - 8, y + 26, Draw.alpha(LunarClient.config.accent(), 0.6f));
+        g.text(font, size, x + panelW() - 10 - font.width(size), y + 9, accent, false);
         drawButtons(g, mouseX, mouseY);
     }
 

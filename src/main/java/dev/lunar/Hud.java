@@ -183,7 +183,7 @@ class Hud {
     }
 
     private static String text(Minecraft mc, String id) {
-        if (id.equals("Watermark")) return "SATURN CLIENT";
+        if (id.equals("Watermark")) return "NOVA CLIENT";
         if (mc.player == null || mc.level == null) return id;
         return switch (id) {
             case "FPS" -> mc.getFps() + " FPS";

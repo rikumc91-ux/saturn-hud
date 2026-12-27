@@ -1,5 +1,5 @@
 plugins { id 'net.fabricmc.fabric-loom' version '1.17-SNAPSHOT' }
-version = '0.2.0'
+version = '0.3.0'
 group = 'dev.lunar'
 repositories { mavenCentral() }
 dependencies {

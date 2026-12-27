@@ -17,6 +17,7 @@ abstract class SaturnScreen extends Screen {
         final BooleanSupplier state;
         final Runnable action;
         float hover;
+        boolean tile;
 
         Btn(Hud.Box box, String label, BooleanSupplier state, Runnable action) {
             this.box = box;
@@ -46,14 +47,29 @@ abstract class SaturnScreen extends Screen {
         buttons.add(new Btn(new Hud.Box(x, y, w, h), label, state, action));
     }
 
+    /** Selectable tile: filled underline while its state is true. */
+    protected void tab(String label, int x, int y, int w, int h, BooleanSupplier state, Runnable action) {
+        Btn b = new Btn(new Hud.Box(x, y, w, h), label, state, action);
+        b.tile = true;
+        buttons.add(b);
+    }
+
     protected void drawButtons(GuiGraphicsExtractor g, int mouseX, int mouseY) {
         int accent = LunarClient.config.accent();
         for (Btn b : buttons) {
             Hud.Box box = b.box;
             b.hover += ((box.contains(mouseX, mouseY) ? 1f : 0f) - b.hover) * 0.25f;
-            Draw.round(g, box.x(), box.y(), box.w(), box.h(), Draw.mix(0xC0141A2A, 0xF02A3452, b.hover));
+            Draw.round(g, box.x(), box.y(), box.w(), box.h(), Draw.mix(0xC0251533, 0xF0432552, b.hover));
             int textY = box.y() + (box.h() - 8) / 2;
-            if (b.state == null) {
+            if (b.tile) {
+                boolean on = b.state.getAsBoolean();
+                if (on) {
+                    Draw.round(g, box.x(), box.y(), box.w(), box.h(), Draw.alpha(accent, 0.28f));
+                    g.fill(box.x() + 3, box.y() + box.h() - 3, box.x() + box.w() - 3, box.y() + box.h() - 1, accent);
+                }
+                Draw.centered(g, font, font.plainSubstrByWidth(b.label, box.w() - 4), box.x() + box.w() / 2,
+                        textY, on ? 0xFFFFFFFF : 0xFF9A8AA8);
+            } else if (b.state == null) {
                 int grow = (int) ((box.w() - 8) * b.hover / 2);
                 g.fill(box.x() + box.w() / 2 - grow, box.y() + box.h() - 2,
                         box.x() + box.w() / 2 + grow, box.y() + box.h() - 1, accent);

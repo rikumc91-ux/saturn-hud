@@ -1,3 +1,3 @@
-# Saturn HUD
+# Nova Client
 
-Fabric HUD mod for Minecraft 26.3. Right Shift opens the menu. Download the jar from the Actions tab. Requires Fabric Loader and Fabric API.
+Fabric HUD mod for Minecraft 26.3. Right Shift opens the menu, C zooms. Needs Fabric Loader and Fabric API.

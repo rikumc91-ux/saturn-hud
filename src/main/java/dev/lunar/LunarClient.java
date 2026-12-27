@@ -11,6 +11,8 @@ import net.minecraft.client.KeyMapping;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.screens.TitleScreen;
 import net.minecraft.resources.Identifier;
+import net.minecraft.world.effect.MobEffectInstance;
+import net.minecraft.world.effect.MobEffects;
 
 public class LunarClient implements ClientModInitializer {
     static final Config config = new Config();
@@ -19,6 +21,7 @@ public class LunarClient implements ClientModInitializer {
     private static boolean attack, use;
     private static double lastX, lastZ;
     private static Integer savedFov;
+    private static boolean addedNightVision;
 
     @Override
     public void onInitializeClient() {
@@ -32,9 +35,11 @@ public class LunarClient implements ClientModInitializer {
         ClientTickEvents.END_CLIENT_TICK.register(mc -> {
             while (menu.consumeClick())
                 if (mc.gui.screen() == null) mc.gui.setScreen(new LunarScreen(null));
-            if (!MainMenuScreen.vanilla && mc.gui.screen() != null && mc.gui.screen().getClass() == TitleScreen.class)
+            if (!MainMenuScreen.vanilla && config.flag("titleScreen", true) && mc.gui.screen() != null && mc.gui.screen().getClass() == TitleScreen.class)
                 mc.gui.setScreen(new MainMenuScreen());
-            zoom(mc, zoom.isDown() && mc.gui.screen() == null);
+            zoom(mc, config.on("Zoom") && zoom.isDown() && mc.gui.screen() == null);
+            autoSprint(mc);
+            fullbright(mc);
             if (mc.player != null) {
                 speed = Math.hypot(mc.player.getX() - lastX, mc.player.getZ() - lastZ) * 20;
                 lastX = mc.player.getX();
@@ -50,6 +55,34 @@ public class LunarClient implements ClientModInitializer {
             if (mc.gui.screen() instanceof HudEditorScreen) return;
             Hud.drawAll(g, mc, false);
         });
+    }
+
+    private static void autoSprint(Minecraft mc) {
+        var player = mc.player;
+        if (player == null || !config.on("Auto Sprint")) return;
+        if (mc.gui.screen() == null && mc.options.keyUp.isDown() && !player.isShiftKeyDown()
+                && !player.isUsingItem() && !player.horizontalCollision
+                && player.getFoodData().getFoodLevel() > 6)
+            player.setSprinting(true);
+    }
+
+    /** Client-only night vision. A real effect from the server is never removed. */
+    private static void fullbright(Minecraft mc) {
+        var player = mc.player;
+        if (player == null) {
+            addedNightVision = false;
+            return;
+        }
+        if (config.on("Fullbright")) {
+            if (!player.hasEffect(MobEffects.NIGHT_VISION)) {
+                player.addEffect(new MobEffectInstance(MobEffects.NIGHT_VISION,
+                        MobEffectInstance.INFINITE_DURATION, 0, false, false, false));
+                addedNightVision = true;
+            }
+        } else if (addedNightVision) {
+            player.removeEffect(MobEffects.NIGHT_VISION);
+            addedNightVision = false;
+        }
     }
 
     /** Narrows the field of view while the zoom key is held, then restores it. */
