@@ -1,0 +1,1 @@
+{"schemaVersion":1,"id":"lunarclient","version":"0.1.0","name":"Saturn HUD","environment":"client","entrypoints":{"client":["dev.lunar.LunarClient"]},"depends":{"fabricloader":">=0.19.5","minecraft":"26.3","java":">=25","fabric-api":"*"}}
