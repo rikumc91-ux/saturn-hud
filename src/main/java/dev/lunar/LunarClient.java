@@ -29,6 +29,7 @@ public class LunarClient implements ClientModInitializer {
     public void onInitializeClient() {
         config.load();
         Combat.register();
+        BedWars.register();
         var category = KeyMapping.Category.register(Identifier.fromNamespaceAndPath("lunarclient", "main"));
         var menu = KeyMappingHelper.registerKeyMapping(new KeyMapping("key.lunarclient.menu",
                 InputConstants.Type.KEYBOARD, InputConstants.KEY_RSHIFT, category));

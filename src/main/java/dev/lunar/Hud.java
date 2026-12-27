@@ -234,6 +234,12 @@ class Hud {
             case "Free Slots" -> "Free slots " + freeSlots(mc);
             case "Chunk" -> "Chunk " + (mc.player.getBlockX() >> 4) + ", " + (mc.player.getBlockZ() >> 4);
             case "Tool Warning" -> toolWarning(mc.player.getMainHandItem());
+            case "Kills" -> "Kills " + BedWars.kills;
+            case "Final Kills" -> "Finals " + BedWars.finals;
+            case "Beds Broken" -> "Beds " + BedWars.beds;
+            case "Deaths" -> "Deaths " + BedWars.deaths;
+            case "Game Time" -> BedWars.gameTime();
+            case "TNT Timer" -> BedWars.tnt(mc);
             case "Combo" -> Combat.combo() + " Combo";
             case "Reach" -> Combat.reach();
             case "Compass" -> compass(mc.player.getYRot());

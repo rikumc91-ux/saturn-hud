@@ -34,9 +34,9 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          cp build/libs/lunar-client-0.5.0.jar nova-client-0.5.0.jar
-          if gh release view v0.5.0 >/dev/null 2>&1; then
-            gh release upload v0.5.0 nova-client-0.5.0.jar --clobber
+          cp build/libs/lunar-client-0.6.0.jar nova-client-0.6.0.jar
+          if gh release view v0.6.0 >/dev/null 2>&1; then
+            gh release upload v0.6.0 nova-client-0.6.0.jar --clobber
           else
-            gh release create v0.5.0 nova-client-0.5.0.jar --target "$GITHUB_SHA" --title "Nova Client 0.5.0" --notes "Fabric mod for Minecraft 26.3. Needs Fabric Loader and Fabric API."
+            gh release create v0.6.0 nova-client-0.6.0.jar --target "$GITHUB_SHA" --title "Nova Client 0.6.0" --notes "Fabric mod for Minecraft 26.3. Needs Fabric Loader and Fabric API."
           fi

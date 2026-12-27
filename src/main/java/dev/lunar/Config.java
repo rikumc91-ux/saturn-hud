@@ -19,7 +19,8 @@ class Config {
     static final String[] GENERAL = {"FPS", "CPS", "Ping", "Keystrokes", "Armor", "Potions", "Coordinates",
             "Direction", "Speed", "Clock", "Session", "Memory", "Server", "Watermark"};
     static final String[] BEDWARS = {"Resources", "Blocks", "Arrows", "Fireballs", "TNT", "Pearls",
-            "Gapples", "Health", "Players", "Held Item"};
+            "Gapples", "Health", "Players", "Held Item", "Kills", "Final Kills", "Beds Broken", "Deaths",
+            "Game Time", "TNT Timer"};
     static final String[] SMP = {"Day", "Weather", "Nether Coords", "Death Point", "Light Level", "Totems",
             "Food", "XP Level", "Free Slots", "Chunk", "Tool Warning"};
     static final String[] PVP = {"Combo", "Reach", "Compass", "Angle", "Looking At", "Stopwatch", "Packs"};
