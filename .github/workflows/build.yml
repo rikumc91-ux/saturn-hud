@@ -1,5 +1,7 @@
 name: build
 on: [push, workflow_dispatch]
+permissions:
+  contents: write
 jobs:
   jar:
     runs-on: ubuntu-latest
@@ -18,3 +20,13 @@ jobs:
           name: saturn-hud-jar
           path: build/libs/*.jar
           if-no-files-found: error
+      - name: Publish release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          cp build/libs/lunar-client-0.1.0.jar saturn-hud-0.1.0.jar
+          if gh release view v0.1.0 >/dev/null 2>&1; then
+            gh release upload v0.1.0 saturn-hud-0.1.0.jar --clobber
+          else
+            gh release create v0.1.0 saturn-hud-0.1.0.jar --target "$GITHUB_SHA" --title "Saturn HUD 0.1.0" --notes "Fabric mod for Minecraft 26.3. Needs Fabric Loader and Fabric API."
+          fi
