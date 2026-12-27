@@ -14,7 +14,7 @@ public class MainMenuScreen extends SaturnScreen {
 
     @Override
     protected void layout() {
-        int w = 180, x = width / 2 - w / 2, y = height / 2 - 24;
+        int w = 180, x = width / 2 - w / 2, y = height / 2 - 12;
         button("Singleplayer", x, y, w, 20, () -> minecraft.gui.setScreen(new SelectWorldScreen(this)));
         button("Multiplayer", x, y + 24, w, 20, () -> minecraft.gui.setScreen(new JoinMultiplayerScreen(this)));
         button("Options", x, y + 48, 88, 20, () -> minecraft.gui.setScreen(new OptionsScreen(this, minecraft.options)));
@@ -39,7 +39,7 @@ public class MainMenuScreen extends SaturnScreen {
         Draw.logo(g, width / 2, logoY, 3, 0xFFFFFFFF);
         Draw.centered(g, font, "C  L  I  E  N  T", width / 2, logoY + 25, accent);
         drawButtons(g, mouseX, mouseY);
-        g.text(font, "Nova Client 0.4.0  |  Minecraft 26.3", 4, height - 12, 0xFF8890A8, false);
+        g.text(font, "Nova Client 0.4.1  |  Minecraft 26.3", 4, height - 12, 0xFF8890A8, false);
     }
 
     @Override
