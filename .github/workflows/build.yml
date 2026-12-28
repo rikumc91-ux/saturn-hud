@@ -1,7 +1,7 @@
 name: build
 on: [push, workflow_dispatch]
 permissions:
-  contents: read
+  contents: write
 jobs:
   jar:
     runs-on: ubuntu-latest
@@ -23,3 +23,16 @@ jobs:
           name: blood-client
           path: build/libs/*.jar
           if-no-files-found: error
+      - name: Copy JAR to the download branch
+        if: github.ref == 'refs/heads/blood-client'
+        run: |
+          mkdir /tmp/out
+          cp build/libs/blood-client-*.jar /tmp/out/
+          rm /tmp/out/*-sources.jar 2>/dev/null || true
+          cd /tmp/out
+          git init -q -b blood-client-jar
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add .
+          git commit -q -m "JAR built from $GITHUB_SHA"
+          git push -f "https://x-access-token:${{ github.token }}@github.com/$GITHUB_REPOSITORY" blood-client-jar
