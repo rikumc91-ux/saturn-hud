@@ -29,7 +29,7 @@ import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 
-/** Registers all 50 modules. */
+/** Registers the text readouts and vanilla option switches. */
 public final class Catalog {
     private final ModuleRegistry registry;
     private final ConfigManager config;
@@ -49,6 +49,8 @@ public final class Catalog {
         registry.register(new PingModule());
         registry.register(new FpsModule());
         registry.register(new MemoryModule());
+        registry.register(new ArmorHudModule());
+        registry.register(new CrosshairModule());
         Catalog catalog = new Catalog(registry, config);
         catalog.readouts();
         catalog.overrides(zoomKey);

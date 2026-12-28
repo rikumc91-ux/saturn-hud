@@ -5,8 +5,10 @@ import com.bloodclient.core.ModuleRegistry;
 import com.bloodclient.core.Setting;
 import com.bloodclient.core.Theme;
 import com.bloodclient.modules.Catalog;
+import com.bloodclient.modules.CrosshairModule;
 import com.bloodclient.modules.InputTracker;
 import com.bloodclient.ui.HudRenderer;
+import com.bloodclient.ui.MainMenuScreen;
 import com.bloodclient.ui.ModuleScreen;
 import com.bloodclient.ui.UiContext;
 import com.mojang.blaze3d.platform.InputConstants;
@@ -15,8 +17,11 @@ import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientLifecycleEvents;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
 import net.fabricmc.fabric.api.client.keymapping.v1.KeyMappingHelper;
 import net.fabricmc.fabric.api.client.rendering.v1.hud.HudElementRegistry;
+import net.fabricmc.fabric.api.client.rendering.v1.hud.VanillaHudElements;
 import net.fabricmc.loader.api.FabricLoader;
 import net.minecraft.client.KeyMapping;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.gui.screens.TitleScreen;
 import net.minecraft.resources.Identifier;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -46,6 +51,15 @@ public final class BloodClient implements ClientModInitializer {
         HudElementRegistry.addLast(Identifier.fromNamespaceAndPath("bloodclient", "hud"),
                 new HudRenderer(ui)::render);
 
+        CrosshairModule crosshair = (CrosshairModule) registry.find("crosshair").orElseThrow();
+        HudElementRegistry.replaceElement(VanillaHudElements.CROSSHAIR, vanilla -> (graphics, delta) -> {
+            if (crosshair.enabled() && Minecraft.getInstance().options.getCameraType().isFirstPerson()) {
+                crosshair.draw(graphics);
+            } else {
+                vanilla.extractRenderState(graphics, delta);
+            }
+        });
+
         ClientLifecycleEvents.CLIENT_STARTED.register(client -> {
             config.load();
             if (config.debug() || Boolean.getBoolean("bloodclient.debug")) {
@@ -62,6 +76,10 @@ public final class BloodClient implements ClientModInitializer {
                 }
             }
             registry.tick();
+            if (!MainMenuScreen.wantsVanilla() && client.gui.screen() != null
+                    && client.gui.screen().getClass() == TitleScreen.class) {
+                client.gui.setScreen(new MainMenuScreen(ui));
+            }
         });
         ClientLifecycleEvents.CLIENT_STOPPING.register(client -> config.save());
     }

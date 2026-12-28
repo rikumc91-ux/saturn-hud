@@ -47,6 +47,11 @@ abstract class BloodScreen extends Screen {
         return false;
     }
 
+    /** Adds an invisible click region. */
+    protected void hit(int x, int y, int w, int h, Runnable action) {
+        hits.add(new Hit(x, y, w, h, action));
+    }
+
     /** Rectangle with clipped corners. */
     protected void panel(GuiGraphicsExtractor g, int x, int y, int w, int h, int color) {
         g.fill(x + 2, y, x + w - 2, y + h, color);

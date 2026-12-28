@@ -4,10 +4,13 @@ import com.bloodclient.core.GridHud;
 import com.bloodclient.core.HudLayout;
 import com.bloodclient.core.HudModule;
 import com.bloodclient.core.Module;
+import com.bloodclient.modules.ArmorHudModule;
+import java.util.List;
 import net.minecraft.client.DeltaTracker;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
+import net.minecraft.world.item.ItemStack;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
@@ -51,6 +54,11 @@ public final class HudRenderer {
         boolean grid = hud instanceof GridHud;
         int baseWidth = grid ? ((GridHud) hud).gridWidth() : font.width(text) + PAD * 2;
         int baseHeight = grid ? ((GridHud) hud).gridHeight() : HEIGHT;
+        List<ItemStack> gear = gear(hud);
+        if (!gear.isEmpty()) {
+            baseWidth = 54;
+            baseHeight = gear.size() * 18 + 2;
+        }
         int width = (int) Math.ceil(baseWidth * scale);
         int height = (int) Math.ceil(baseHeight * scale);
         return new Bounds(HudLayout.toPixel(hud.x.get(), screenWidth, width),
@@ -63,7 +71,10 @@ public final class HudRenderer {
         try {
             graphics.pose().translate(b.x(), b.y());
             graphics.pose().scale(scale, scale);
-            if (hud instanceof GridHud grid) {
+            List<ItemStack> gear = gear(hud);
+            if (!gear.isEmpty()) {
+                drawGear(graphics, font, hud, gear);
+            } else if (hud instanceof GridHud grid) {
                 drawCells(graphics, font, hud, grid);
             } else {
                 if (hud.background.get()) {
@@ -74,6 +85,23 @@ public final class HudRenderer {
             }
         } finally {
             graphics.pose().popMatrix(); // keep the matrix stack balanced if drawing throws
+        }
+    }
+
+    private static List<ItemStack> gear(HudModule hud) {
+        return hud instanceof ArmorHudModule armor ? armor.items() : List.of();
+    }
+
+    private void drawGear(GuiGraphicsExtractor graphics, Font font, HudModule hud, List<ItemStack> gear) {
+        if (hud.background.get()) graphics.fill(0, 0, 54, gear.size() * 18 + 2, 0x90000000);
+        int y = 2;
+        for (ItemStack stack : gear) {
+            graphics.item(stack, 2, y);
+            String amount = stack.isDamageableItem()
+                    ? Integer.toString(stack.getMaxDamage() - stack.getDamageValue())
+                    : "x" + stack.getCount();
+            graphics.text(font, amount, 22, y + 4, ui.theme().text(), hud.shadow.get());
+            y += 18;
         }
     }
 
