@@ -1,6 +1,7 @@
 package com.bloodclient;
 
 import com.bloodclient.core.ConfigManager;
+import com.bloodclient.core.DiscordRpc;
 import com.bloodclient.core.ModuleRegistry;
 import com.bloodclient.core.Setting;
 import com.bloodclient.core.Theme;
@@ -44,7 +45,10 @@ public final class BloodClient implements ClientModInitializer {
                 "key.bloodclient.menu", InputConstants.Type.KEYBOARD, InputConstants.KEY_RSHIFT, category));
         KeyMapping zoomKey = KeyMappingHelper.registerKeyMapping(new KeyMapping(
                 "key.bloodclient.zoom", InputConstants.Type.KEYBOARD, InputConstants.KEY_C, category));
-        Catalog.register(registry, config, input, zoomKey);
+        KeyMapping freelookKey = KeyMappingHelper.registerKeyMapping(new KeyMapping(
+                "key.bloodclient.freelook", InputConstants.Type.KEYBOARD, InputConstants.KEY_LALT, category));
+        Catalog.register(registry, config, input, zoomKey, freelookKey);
+        Setting<String> discordId = config.addGlobal(Setting.text("discord_app_id", ""));
 
         HudElementRegistry.addLast(Identifier.fromNamespaceAndPath("bloodclient", "input"),
                 input::sample);
@@ -63,6 +67,7 @@ public final class BloodClient implements ClientModInitializer {
         ClientLifecycleEvents.CLIENT_STARTED.register(client -> {
             config.load();
             Catalog.restoreRetired(config);
+            new DiscordRpc(LOG).start(discordId.get());
             if (config.debug() || Boolean.getBoolean("bloodclient.debug")) {
                 LOG.info("Debug: {} modules registered", registry.all().size());
                 registry.all().forEach(m -> LOG.info("Debug: {} enabled={}", m.id(), m.enabled()));

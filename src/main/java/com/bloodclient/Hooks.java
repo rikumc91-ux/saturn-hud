@@ -7,5 +7,10 @@ public final class Hooks {
     /** Whether to show your own nametag in third person. */
     public static volatile boolean ownNametag;
 
+    /** Freelook camera state. */
+    public static boolean freelook;
+    public static float freelookYaw;
+    public static float freelookPitch;
+
     private Hooks() {}
 }

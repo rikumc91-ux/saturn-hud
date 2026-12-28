@@ -44,7 +44,8 @@ public final class Catalog {
     }
 
     public static void register(ModuleRegistry registry, ConfigManager config,
-                                InputTracker input, KeyMapping zoomKey) {
+                                InputTracker input, KeyMapping zoomKey,
+                                KeyMapping freelookKey) {
         registry.register(new CpsModule(input));
         registry.register(new KeystrokesModule());
         registry.register(new CoordinatesModule());
@@ -55,9 +56,10 @@ public final class Catalog {
         registry.register(new HitColorModule());
         registry.register(new NametagsModule());
         registry.register(new TimeChangerModule());
-        for (String id : new String[] {"no_auto_jump", "fullbright", "no_view_bob", "static_fov",
-                "calm_screen", "steady_darkness", "no_glint", "no_lightning_flash", "subtitles",
-                "soft_chat", "no_entity_shadows", "short_entities", "no_vsync"}) {
+        registry.register(new FreelookModule(freelookKey));
+        for (String id : new String[] {"no_auto_jump", "calm_screen", "steady_darkness",
+                "no_lightning_flash", "subtitles", "soft_chat", "no_entity_shadows",
+                "short_entities", "no_vsync"}) {
             RETIRED.put(id, config.addGlobal(Setting.text("restore." + id, "")));
         }
         Catalog catalog = new Catalog(registry, config);
@@ -80,6 +82,56 @@ public final class Catalog {
         item("arrows", "Arrow Count", HUD, Items.ARROW);
         item("pots", "Pot Count", HUD, Items.POTION, Items.SPLASH_POTION, Items.LINGERING_POTION);
         item("totems", "Totem Count", HUD, Items.TOTEM_OF_UNDYING);
+        extras();
+    }
+
+    /** Readouts beyond the Blaze list. */
+    private void extras() {
+        item("golden_apples", "Golden Apples", HUD, Items.GOLDEN_APPLE);
+        item("ender_pearls", "Ender Pearls", HUD, Items.ENDER_PEARL);
+        player("health", "Health", "Current and maximum health", HUD,
+                p -> String.format(Locale.ROOT, "HP %.1f / %.0f", p.getHealth(), p.getMaxHealth()));
+        player("hunger", "Hunger", "Food level", HUD,
+                p -> "Food " + p.getFoodData().getFoodLevel() + " / 20");
+        player("held_item", "Held Item", "Main hand item", HUD, p -> {
+            ItemStack stack = p.getMainHandItem();
+            if (stack.isEmpty()) return "";
+            String name = stack.getHoverName().getString();
+            return stack.getCount() > 1 ? name + " x" + stack.getCount() : name;
+        });
+        player("direction", "Direction", "Compass facing", HUD,
+                p -> "Facing " + p.getDirection().getName());
+        player("speed", "Speed", "Horizontal blocks per second", HUD,
+                p -> String.format(Locale.ROOT, "%.1f b/s",
+                        p.getDeltaMovement().horizontalDistance() * 20));
+        player("light", "Light Level", "Light at your position", HUD, p -> {
+            Minecraft client = Minecraft.getInstance();
+            return client.level == null ? ""
+                    : "Light " + client.level.getMaxLocalRawBrightness(p.blockPosition());
+        });
+        player("experience", "Experience", "Level and progress", HUD,
+                p -> "XP " + p.experienceLevel + " (" + (int) (p.experienceProgress * 100) + "%)");
+        player("free_slots", "Free Slots", "Empty inventory slots", HUD, p -> {
+            int free = 0;
+            for (int i = 0; i < 36; i++) {
+                if (p.getInventory().getItem(i).isEmpty()) free++;
+            }
+            return free + " free slots";
+        });
+        info("players", "Player Count", "Players in the tab list", HUD, () -> {
+            var connection = Minecraft.getInstance().getConnection();
+            return connection == null ? "" : connection.getOnlinePlayers().size() + " players";
+        });
+        info("memory", "Memory Usage", "Java heap in use", HUD, () -> {
+            Runtime runtime = Runtime.getRuntime();
+            long used = runtime.totalMemory() - runtime.freeMemory();
+            return "RAM " + used / 1048576 + " / " + runtime.maxMemory() / 1048576 + " MB";
+        });
+        long started = System.nanoTime();
+        info("session", "Session Time", "Time since the game started", HUD, () -> {
+            long s = (System.nanoTime() - started) / 1_000_000_000L;
+            return String.format(Locale.ROOT, "Session %d:%02d:%02d", s / 3600, s / 60 % 60, s % 60);
+        });
     }
 
     private void overrides(KeyMapping zoomKey) {
@@ -92,6 +144,14 @@ public final class Catalog {
         decimal("no_hurt_tilt", "Hurt Cam", "Turns off the camera tilt on damage", VISUAL,
                 () -> options().damageTiltStrength(), 0.0);
         hitbox();
+        decimal("fullbright", "Fullbright", "Vanilla maximum brightness", VISUAL,
+                () -> options().gamma(), 1.0);
+        flag("no_view_bob", "No View Bobbing", "Steadies the camera", VISUAL,
+                () -> options().bobView(), false);
+        decimal("static_fov", "Static FOV", "No speed or sprint FOV changes", VISUAL,
+                () -> options().fovEffectScale(), 0.0);
+        decimal("no_glint", "No Glint", "Hides enchantment shimmer", VISUAL,
+                () -> options().glintStrength(), 0.0);
     }
 
     private void hitbox() {
@@ -110,12 +170,8 @@ public final class Catalog {
     /** Gives back options changed by modules that no longer exist. Call after the config loads. */
     public static void restoreRetired(ConfigManager config) {
         retired(config, "no_auto_jump", () -> options().autoJump(), Boolean::valueOf);
-        retired(config, "fullbright", () -> options().gamma(), Double::valueOf);
-        retired(config, "no_view_bob", () -> options().bobView(), Boolean::valueOf);
-        retired(config, "static_fov", () -> options().fovEffectScale(), Double::valueOf);
         retired(config, "calm_screen", () -> options().screenEffectScale(), Double::valueOf);
         retired(config, "steady_darkness", () -> options().darknessEffectScale(), Double::valueOf);
-        retired(config, "no_glint", () -> options().glintStrength(), Double::valueOf);
         retired(config, "no_lightning_flash", () -> options().hideLightningFlash(), Boolean::valueOf);
         retired(config, "subtitles", () -> options().showSubtitles(), Boolean::valueOf);
         retired(config, "soft_chat", () -> options().chatOpacity(), Double::valueOf);
