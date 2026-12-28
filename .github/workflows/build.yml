@@ -26,7 +26,9 @@ jobs:
           for i in $(seq 1 60); do sleep 5; grep -qE "Blood Client ready|Game crashed|Crash Report|BUILD FAILED|BUILD SUCCESSFUL" game.log && break; done
           sleep 45
           import -window root smoke.png || true
-          grep -nE "Blood|Mixin audit|ERROR|Exception|Crash|Caused by|failed|BUILD" game.log | head -40 | awk '{printf "%s%%0A", $0}' | sed 's/^/::notice title=log::/'; echo
+          note() { cut -c1-220 | awk '{printf "%s%%0A", $0}' | sed "s/^/::notice title=$1::/"; echo; }
+          grep -nE "BloodClient|Mixin audit|bloodclient|backend|Vulkan|---- Minecraft|Description:|com\.bloodclient" game.log | head -40 | note mod
+          grep -vE "^\s+at |Suppressed|resource path" game.log | tail -30 | note tail
           pkill -f KnotClient || true
           grep -q "Blood Client ready" game.log
       - name: Save screenshot
