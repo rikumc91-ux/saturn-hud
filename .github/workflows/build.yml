@@ -1,24 +1,37 @@
-name: probe
+name: smoke
 on: [push]
 permissions:
-  contents: read
+  contents: write
 jobs:
-  probe:
+  launch:
     runs-on: ubuntu-latest
+    timeout-minutes: 20
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-java@v4
         with: { distribution: temurin, java-version: '25' }
       - uses: gradle/actions/setup-gradle@v4
         with: { gradle-version: '9.6.0' }
-      - run: gradle compileJava
-      - name: Signatures
+      - run: sudo apt-get update -qq && sudo apt-get install -y -qq xvfb imagemagick libgl1-mesa-dri mesa-vulkan-drivers > /dev/null
+      - run: gradle build
+      - name: Launch the game
         run: |
-          jar=$(for j in $(find ~/.gradle .gradle -name '*.jar'); do unzip -l $j 2>/dev/null | grep -q 'net/minecraft/client/renderer/texture/OverlayTexture.class' && { echo $j; break; }; done)
-          note() { awk '{printf "%s%%0A", $0}' | sed "s/^/::notice title=$1::/"; echo; }
-          p() { javap -p -cp $jar "$@" 2>&1; }
-          p 'net.minecraft.client.ClientClockManager$ClientClockInstance' net.minecraft.world.clock.ClockInstance | note clock
-          p net.minecraft.client.renderer.entity.player.AvatarRenderer | grep -E 'class|shouldShowName' | note avatar
-          p net.minecraft.client.gui.components.debug.DebugScreenEntryStatus | note status
-          p net.minecraft.client.renderer.texture.DynamicTexture | grep -E 'upload|getPixels' | note dyn
-          p com.mojang.blaze3d.platform.NativeImage | grep -E ' setPixel' | note image
+          mkdir -p run/config
+          printf 'onboardAccessibility:false\npauseOnLostFocus:false\nguiScale:2\n' > run/options.txt
+          ids="fps cps ping keystrokes reach coordinates server clock potion_effects arrows pots totems armor_hud crosshair nametags zoom hit_color hitbox no_hurt_tilt toggle_sprint toggle_sneak time_changer"
+          { printf '{"schema":1,"modules":{'; sep=; for i in $ids; do printf '%s"%s":{"enabled":true}' "$sep" $i; sep=,; done; printf '}}'; } > run/config/bloodclient.json
+          Xvfb :99 -screen 0 1280x720x24 & sleep 3
+          export DISPLAY=:99 LIBGL_ALWAYS_SOFTWARE=1 JAVA_TOOL_OPTIONS=-Dbloodclient.audit=true
+          gradle runClient > game.log 2>&1 &
+          for i in $(seq 1 60); do sleep 5; grep -qE "Blood Client ready|Game crashed|Crash Report|BUILD FAILED|BUILD SUCCESSFUL" game.log && break; done
+          sleep 45
+          import -window root smoke.png || true
+          grep -nE "Blood|Mixin audit|ERROR|Exception|Crash|Caused by|failed|BUILD" game.log | head -40 | awk '{printf "%s%%0A", $0}' | sed 's/^/::notice title=log::/'; echo
+          pkill -f KnotClient || true
+          grep -q "Blood Client ready" game.log
+      - name: Save screenshot
+        if: always()
+        run: |
+          test -f smoke.png || exit 0
+          git config user.name "github-actions[bot]"; git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -f smoke.png; git commit -qm screenshot; git push -q
