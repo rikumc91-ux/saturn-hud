@@ -1,0 +1,7 @@
+{
+  "required": true,
+  "package": "com.bloodclient.mixin",
+  "compatibilityLevel": "JAVA_25",
+  "client": ["AvatarRendererMixin", "ClientClockMixin", "OverlayTextureAccessor"],
+  "injectors": { "defaultRequire": 1 }
+}

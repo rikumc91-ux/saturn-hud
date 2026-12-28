@@ -10,7 +10,7 @@ import net.minecraft.client.Options;
 
 public final class KeystrokesModule extends HudModule implements GridHud {
     public KeystrokesModule() {
-        super("keystrokes", "Keystrokes", "Movement and mouse keys", Category.PVP, 0.99, 0.5);
+        super("keystrokes", "Keystrokes", "Movement and mouse keys", Category.HUD, 0.99, 0.5);
     }
 
     @Override

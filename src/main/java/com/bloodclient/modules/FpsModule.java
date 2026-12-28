@@ -6,7 +6,7 @@ import net.minecraft.client.Minecraft;
 
 public final class FpsModule extends HudModule {
     public FpsModule() {
-        super("fps", "FPS Counter", "Frames per second", Category.PERFORMANCE, 0.01, 0.02);
+        super("fps", "FPS Counter", "Frames per second", Category.HUD, 0.01, 0.02);
     }
 
     @Override

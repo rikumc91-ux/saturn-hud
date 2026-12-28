@@ -15,7 +15,7 @@ public final class ArmorHudModule extends HudModule {
             EquipmentSlot.LEGS, EquipmentSlot.FEET, EquipmentSlot.MAINHAND};
 
     public ArmorHudModule() {
-        super("armor_hud", "Armor HUD", "Gear icons with durability", Category.PVP, 0.99, 0.75);
+        super("armor_hud", "Armor Status", "Gear icons with durability", Category.HUD, 0.99, 0.75);
     }
 
     public List<ItemStack> items() {

@@ -62,11 +62,16 @@ public final class BloodClient implements ClientModInitializer {
 
         ClientLifecycleEvents.CLIENT_STARTED.register(client -> {
             config.load();
+            Catalog.restoreRetired(config);
             if (config.debug() || Boolean.getBoolean("bloodclient.debug")) {
                 LOG.info("Debug: {} modules registered", registry.all().size());
                 registry.all().forEach(m -> LOG.info("Debug: {} enabled={}", m.id(), m.enabled()));
             }
             config.save();
+            if (Boolean.getBoolean("bloodclient.audit")) { // used by the launch test
+                org.spongepowered.asm.mixin.MixinEnvironment.getCurrentEnvironment().audit();
+                LOG.info("Mixin audit passed");
+            }
             LOG.info("Blood Client ready");
         });
         ClientTickEvents.END_CLIENT_TICK.register(client -> {

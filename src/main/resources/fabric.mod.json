@@ -6,6 +6,7 @@
   "description": "Client-side PvP and BedWars utility client.",
   "icon": "assets/bloodclient/icon.png",
   "environment": "client",
+  "mixins": ["bloodclient.mixins.json"],
   "entrypoints": { "client": ["com.bloodclient.BloodClient"] },
   "depends": {
     "fabricloader": ">=0.19.5",

@@ -1,6 +1,6 @@
-# Blood Client 0.5.0 (beta)
+# Blood Client 0.6.0 (beta)
 
-Client-side HUD utility mod for Minecraft 26.3 (Fabric), 52 modules.
+Client-side HUD utility mod for Minecraft 26.3 (Fabric), 22 modules.
 
 ## Build
 JDK 25 and Gradle 9.6.0: `gradle clean build`. The JAR is written to `build/libs/`.
@@ -11,7 +11,7 @@ GitHub Actions also builds every push and attaches the JAR to the run.
 - HUD editor: drag to move, scroll to resize, right-click to reset.
 - Config: `config/bloodclient.json`
 
-## Not built yet
-Combo counter, BedWars match timer, session stats and scoreboard,
-item physics, block outline, chat presentation, particle controls, performance presets,
-profiles, import/export, in-menu keybinds, animations.
+## Modules
+FPS, CPS, Ping, Keystrokes, Reach Display, Coordinates, Server IP, Time, Potion Status,
+Arrow Count, Pot Count, Totem Count, Armor Status, Crosshair, Nametags, Zoom, Hit Color,
+Hitbox, Hurt Cam, Toggle Sprint, Toggle Sneak, Time Changer.

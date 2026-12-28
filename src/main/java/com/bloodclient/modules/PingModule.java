@@ -8,7 +8,7 @@ import net.minecraft.client.multiplayer.PlayerInfo;
 
 public final class PingModule extends HudModule {
     public PingModule() {
-        super("ping", "Ping", "Latency reported by the server", Category.VISUAL, 0.01, 0.26);
+        super("ping", "Ping", "Latency reported by the server", Category.HUD, 0.01, 0.26);
     }
 
     @Override

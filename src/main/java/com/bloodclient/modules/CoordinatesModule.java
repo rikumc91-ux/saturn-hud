@@ -11,7 +11,7 @@ public final class CoordinatesModule extends HudModule {
     private final Setting<Integer> decimals;
 
     public CoordinatesModule() {
-        super("coordinates", "Coordinates", "Your X, Y and Z position", Category.VISUAL, 0.01, 0.1);
+        super("coordinates", "Coordinates", "Your X, Y and Z position", Category.HUD, 0.01, 0.1);
         decimals = add(Setting.integer("decimals", 0, 0, 2));
     }
 

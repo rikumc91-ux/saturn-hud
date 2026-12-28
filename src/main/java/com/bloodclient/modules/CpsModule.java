@@ -9,7 +9,7 @@ public final class CpsModule extends HudModule {
     private final Setting<Boolean> showRight;
 
     public CpsModule(InputTracker input) {
-        super("cps", "CPS Counter", "Clicks per second", Category.PVP, 0.01, 0.18);
+        super("cps", "CPS Counter", "Clicks per second", Category.HUD, 0.01, 0.18);
         this.input = input;
         this.showRight = add(Setting.bool("show_right", false));
     }

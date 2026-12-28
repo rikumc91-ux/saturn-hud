@@ -150,9 +150,8 @@ public final class ModuleScreen extends BloodScreen {
     private static String label(Category c) {
         return switch (c) {
             case PVP -> "PvP";
-            case BEDWARS -> "BedWars";
+            case HUD -> "HUD";
             case VISUAL -> "Visual";
-            case PERFORMANCE -> "Performance";
         };
     }
 }
