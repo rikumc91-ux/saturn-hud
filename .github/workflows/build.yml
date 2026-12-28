@@ -16,6 +16,7 @@ jobs:
         run: |
           jar=$(for j in $(find ~/.gradle .gradle -name '*.jar'); do unzip -l $j 2>/dev/null | grep -q 'net/minecraft/client/renderer/texture/OverlayTexture.class' && { echo $j; break; }; done)
           note() { awk '{printf "%s%%0A", $0}' | sed "s/^/::notice title=$1::/"; echo; }
+          p() { javap -p -cp $jar "$@" 2>&1; }
           p 'net.minecraft.client.ClientClockManager$ClientClockInstance' net.minecraft.world.clock.ClockInstance | note clock
           p net.minecraft.client.renderer.entity.player.AvatarRenderer | grep -E 'class|shouldShowName' | note avatar
           p net.minecraft.client.gui.components.debug.DebugScreenEntryStatus | note status
