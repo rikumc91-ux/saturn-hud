@@ -16,11 +16,8 @@ jobs:
         run: |
           jar=$(for j in $(find ~/.gradle .gradle -name '*.jar'); do unzip -l $j 2>/dev/null | grep -q 'net/minecraft/client/renderer/texture/OverlayTexture.class' && { echo $j; break; }; done)
           note() { awk '{printf "%s%%0A", $0}' | sed "s/^/::notice title=$1::/"; echo; }
-          unzip -Z1 $jar | grep -E '^net/minecraft/client/.*(DebugScreenEntr|Clock|OverlayTexture|DebugEntry(Entity)?Hitbox)[^$]*\.class$' | note names
-          p() { javap -p -cp $jar "$@" 2>&1; }
-          p net.minecraft.client.renderer.texture.OverlayTexture | note overlay
-          p net.minecraft.client.gui.components.debug.DebugScreenEntries net.minecraft.client.gui.components.debug.DebugScreenEntryList | grep -Ei 'class|hitbox|status|toggle|rebuild|isCurrently' | note debug
-          p net.minecraft.client.ClientClockManager | note clock
-          p net.minecraft.client.renderer.entity.LivingEntityRenderer | grep -E 'class|shouldShowName' | note living
-          p net.minecraft.client.Minecraft | grep -E 'debugEntries|clockManager|gameRenderer;|ClockManager' | note mc
-          p net.minecraft.client.renderer.GameRenderer | grep -Ei 'overlayTexture' | note gr
+          p 'net.minecraft.client.ClientClockManager$ClientClockInstance' net.minecraft.world.clock.ClockInstance | note clock
+          p net.minecraft.client.renderer.entity.player.AvatarRenderer | grep -E 'class|shouldShowName' | note avatar
+          p net.minecraft.client.gui.components.debug.DebugScreenEntryStatus | note status
+          p net.minecraft.client.renderer.texture.DynamicTexture | grep -E 'upload|getPixels' | note dyn
+          p com.mojang.blaze3d.platform.NativeImage | grep -E ' setPixel' | note image
