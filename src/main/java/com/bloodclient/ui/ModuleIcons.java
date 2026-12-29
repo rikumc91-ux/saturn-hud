@@ -19,7 +19,25 @@ final class ModuleIcons {
             entry("nametags", Items.OAK_SIGN), entry("zoom", Items.SPYGLASS),
             entry("hit_color", Items.REDSTONE_BLOCK), entry("hitbox", Items.ARMOR_STAND),
             entry("no_hurt_tilt", Items.SHIELD), entry("toggle_sprint", Items.FEATHER),
-            entry("toggle_sneak", Items.LEATHER_BOOTS), entry("time_changer", Items.DAYLIGHT_DETECTOR));
+            entry("toggle_sneak", Items.LEATHER_BOOTS), entry("time_changer", Items.DAYLIGHT_DETECTOR),
+            entry("freelook", Items.ENDER_PEARL),
+            entry("fullbright", Items.GLOWSTONE_DUST),
+            entry("direction", Items.COMPASS),
+            entry("memory", Items.COMPARATOR),
+            entry("session", Items.CLOCK),
+            entry("players", Items.PLAYER_HEAD),
+            entry("speed", Items.SUGAR),
+            entry("light", Items.TORCH),
+            entry("experience", Items.EXPERIENCE_BOTTLE),
+            entry("free_slots", Items.CHEST),
+            entry("health", Items.APPLE),
+            entry("hunger", Items.BREAD),
+            entry("held_item", Items.IRON_SWORD),
+            entry("golden_apples", Items.GOLDEN_APPLE),
+            entry("ender_pearls", Items.ENDER_PEARL),
+            entry("static_fov", Items.LEAD),
+            entry("no_view_bob", Items.SADDLE),
+            entry("no_glint", Items.ENCHANTED_BOOK));
 
     static Item of(String id) { return ICONS.getOrDefault(id, Items.NETHER_STAR); }
 

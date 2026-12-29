@@ -50,7 +50,7 @@ public final class MainMenuScreen extends BloodScreen {
             vanilla = true;
             minecraft.gui.setScreen(new TitleScreen());
         });
-        g.text(font, "Blood Client 0.6.0 | Minecraft 26.3", 4, height - 12, theme.muted(), false);
+        g.text(font, "Blood Client 0.7.0 | Minecraft 26.3", 4, height - 12, theme.muted(), false);
     }
 
     private void centered(GuiGraphicsExtractor g, String text, int y, int color) {

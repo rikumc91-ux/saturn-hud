@@ -1,4 +1,6 @@
 {
   "key.bloodclient.menu": "Open Blood Client menu",
+  "key.bloodclient.zoom": "Zoom",
+  "key.bloodclient.freelook": "Freelook",
   "key.category.bloodclient.main": "Blood Client"
 }

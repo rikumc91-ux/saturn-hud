@@ -1,22 +1,37 @@
-name: probe
+name: smoke
 on: [push]
 permissions:
   contents: read
 jobs:
-  probe:
+  launch:
     runs-on: ubuntu-latest
+    timeout-minutes: 20
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-java@v4
         with: { distribution: temurin, java-version: '25' }
       - uses: gradle/actions/setup-gradle@v4
         with: { gradle-version: '9.6.0' }
-      - run: gradle compileJava
-      - name: Signatures
+      - run: sudo apt-get update -qq && sudo apt-get install -y -qq xvfb imagemagick libgl1-mesa-dri mesa-vulkan-drivers > /dev/null
+      - run: gradle build
+      - name: Launch the game
         run: |
-          jar=$(for j in $(find ~/.gradle .gradle -name '*.jar'); do unzip -l $j 2>/dev/null | grep -q 'net/minecraft/client/Camera.class' && { echo $j; break; }; done)
-          note() { awk '{printf "%s%%0A", $0}' | sed "s/^/::notice title=$1::/"; echo; }
-          javap -p -cp $jar net.minecraft.client.Camera | grep -Ei 'class|rotation|align|update|setup|yrot|xrot' | note camera
-          javap -p -cp $jar net.minecraft.world.entity.Entity | grep -E ' turn\(' | note turn
-          javap -p -cp $jar net.minecraft.client.CameraType | note type
-          javap -p -cp $jar net.minecraft.client.Options | grep -E 'CameraType' | note opt
+          mkdir -p run/config
+          printf 'onboardAccessibility:false\npauseOnLostFocus:false\nguiScale:2\n' > run/options.txt
+          ids="fps cps ping keystrokes reach coordinates server clock potion_effects arrows pots totems armor_hud crosshair nametags zoom hit_color hitbox no_hurt_tilt toggle_sprint toggle_sneak time_changer freelook golden_apples ender_pearls health hunger held_item direction speed light experience free_slots players memory session fullbright no_view_bob static_fov no_glint"
+          { printf '{"schema":1,"modules":{'; sep=; for i in $ids; do printf '%s"%s":{"enabled":true}' "$sep" $i; sep=,; done; printf '}}'; } > run/config/bloodclient.json
+          Xvfb :99 -screen 0 1280x720x24 & sleep 3
+          export DISPLAY=:99 LIBGL_ALWAYS_SOFTWARE=1 JAVA_TOOL_OPTIONS="-Dbloodclient.audit=true -Dbloodclient.debug=true"
+          gradle runClient > game.log 2>&1 &
+          for i in $(seq 1 60); do sleep 5; grep -qE "Blood Client ready|Game crashed|Crash Report|BUILD FAILED|BUILD SUCCESSFUL" game.log && break; done
+          sleep 45
+          import -window root smoke.png || true
+          note() { cut -c1-220 | awk '{printf "%s%%0A", $0}' | sed "s/^/::notice title=$1::/"; echo; }
+          grep -nE "BloodClient|Mixin audit|bloodclient|backend|Vulkan|---- Minecraft|Description:|com\.bloodclient" game.log | head -60 | note mod
+          grep -vE "^\s+at |Suppressed|resource path" game.log | tail -30 | note tail
+          pkill -f KnotClient || true
+          test "$(echo $ids | wc -w)" = 40
+          grep -q "Debug: 40 modules registered" game.log
+          test "$(grep -c "Debug: .* enabled=true" game.log)" = 40
+          grep -q "Mixin audit passed" game.log
+          grep -q "Blood Client ready" game.log
