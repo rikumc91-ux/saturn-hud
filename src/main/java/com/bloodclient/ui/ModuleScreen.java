@@ -1,6 +1,5 @@
 package com.bloodclient.ui;
 
-import com.bloodclient.core.Category;
 import com.bloodclient.core.Module;
 import com.bloodclient.core.Theme;
 import java.util.List;
@@ -12,16 +11,14 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.resources.Identifier;
 import net.minecraft.world.item.ItemStack;
 
-/** Mod menu: category sidebar, search and a grid of module cards. */
+/** Mod menu: one searchable grid of module cards. */
 public final class ModuleScreen extends BloodScreen {
     static final Identifier LOGO = Identifier.fromNamespaceAndPath("bloodclient", "icon.png");
     private static final int HEADER = 34;
-    private static final int SIDEBAR = 92;
     private static final int CARD_HEIGHT = 58;
     private static final int GAP = 6;
 
     private String query = "";
-    private Category category; // null = all
     private int scroll; // in rows
 
     public ModuleScreen(UiContext ui, Screen parent) {
@@ -61,25 +58,21 @@ public final class ModuleScreen extends BloodScreen {
         g.text(font, "CLIENT", x + 34, y + 20, theme.accent(), true);
         g.fill(x + 8, y + HEADER, x + w - 8, y + HEADER + 1, 0x30FFFFFF);
 
-        int cy = y + HEADER + 6;
-        side(g, "All", null, x + 8, cy, mouseX, mouseY);
-        for (Category c : Category.values()) {
-            cy += 20;
-            side(g, label(c), c, x + 8, cy, mouseX, mouseY);
-        }
-        button(g, "Edit HUD", x + 8, y + h - 42, SIDEBAR - 8, 16, true, mouseX, mouseY,
+        button(g, "Edit HUD", x + 8, y + h - 22, 84, 16, true, mouseX, mouseY,
                 () -> minecraft.gui.setScreen(new HudEditorScreen(ui, this)));
-        button(g, theme.label(), x + 8, y + h - 22, SIDEBAR - 8, 16, false, mouseX, mouseY, () -> {
+        button(g, theme.label(), x + w - 92, y + h - 22, 84, 16, false, mouseX, mouseY, () -> {
             ui.themeId().set(theme.next().id());
             ui.config().save();
         });
+        String count = ui.registry().all().size() + " modules";
+        g.text(font, count, x + (w - font.width(count)) / 2, y + h - 18, theme.muted(), false);
 
-        cards(g, theme, x + SIDEBAR + 8, y + HEADER + 6, w - SIDEBAR - 18, h - HEADER - 12, mouseX, mouseY);
+        cards(g, theme, x + 10, y + HEADER + 6, w - 22, h - HEADER - 34, mouseX, mouseY);
     }
 
     private void cards(GuiGraphicsExtractor g, Theme theme, int x, int y, int w, int h,
                        int mouseX, int mouseY) {
-        List<Module> modules = ui.registry().search(query, category);
+        List<Module> modules = ui.registry().search(query, null);
         if (modules.isEmpty()) {
             g.text(font, "No modules match.", x + 8, y + 8, theme.muted(), false);
             return;
@@ -133,25 +126,9 @@ public final class ModuleScreen extends BloodScreen {
         hit(x, y, w, CARD_HEIGHT, flip);
     }
 
-    private void side(GuiGraphicsExtractor g, String text, Category c, int x, int y,
-                      int mouseX, int mouseY) {
-        button(g, text, x, y, SIDEBAR - 8, 17, category == c, mouseX, mouseY, () -> {
-            category = c;
-            scroll = 0;
-        });
-    }
-
     @Override
     public boolean mouseScrolled(double mouseX, double mouseY, double scrollX, double scrollY) {
         scroll = Math.max(0, scroll - (int) Math.signum(scrollY));
         return true;
-    }
-
-    private static String label(Category c) {
-        return switch (c) {
-            case PVP -> "PvP";
-            case HUD -> "HUD";
-            case VISUAL -> "Visual";
-        };
     }
 }
