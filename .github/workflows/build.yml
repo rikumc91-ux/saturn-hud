@@ -12,13 +12,11 @@ jobs:
       - uses: gradle/actions/setup-gradle@v4
         with: { gradle-version: '9.6.0' }
       - run: gradle compileJava
-      - name: Signatures
+      - name: Check texture paths
         run: |
-          jar=$(for j in $(find ~/.gradle .gradle -name '*.jar'); do unzip -l $j 2>/dev/null | grep -q 'net/minecraft/client/Camera.class' && { echo $j; break; }; done)
-          note() { awk '{printf "%s%%0A", $0}' | sed "s/^/::notice title=$1::/"; echo; }
-          p=net.minecraft.client
-          javap -p -cp $jar $p.gui.components.PlayerTabOverlay | grep -Ei 'name|PlayerInfo' | note tab
-          javap -p -cp $jar $p.multiplayer.PlayerInfo | grep -E 'getProfile|GameProfile' | note info
-          javap -p -cp $jar $p.renderer.entity.player.AvatarRenderer | grep -Ei 'extractRenderState|submitName|shouldShowName' | note avatar
-          javap -p -cp $jar $p.renderer.entity.EntityRenderer | grep -Ei 'name|extractRenderState' | note renderer
-          javap -p -cp $jar $p.renderer.entity.state.EntityRenderState | grep -Ei 'name' | note state
+          jar=$(for j in $(find ~/.gradle .gradle -name '*.jar'); do unzip -l $j 2>/dev/null | grep -q 'assets/minecraft/textures/item/arrow.png' && { echo $j; break; }; done)
+          test -n "$jar" || { echo "::error::no jar with assets"; exit 1; }
+          unzip -Z1 "$jar" > all.txt
+          missing=$(grep -vxF -f all.txt paths.txt || true)
+          echo "::notice title=missing::count=$(echo "$missing" | grep -c .) $(echo $missing)"
+          echo "::notice title=version::$(unzip -p $jar version.json | tr -d '\n ')"
