@@ -36,3 +36,13 @@ jobs:
           git add .
           git commit -q -m "JAR built from $GITHUB_SHA"
           git push -f "https://x-access-token:${{ github.token }}@github.com/$GITHUB_REPOSITORY" blood-client-jar
+      - name: Publish release
+        if: github.ref == 'refs/heads/blood-client'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          tag=blood-client-v0.7.0
+          jar=build/libs/blood-client-0.7.0.jar
+          if gh release view "$tag" >/dev/null 2>&1; then echo "$tag already exists"; else
+            gh release create "$tag" "$jar" --target "$GITHUB_SHA" --prerelease --latest=false --title "Blood Client 0.7.0 (beta)" --notes "Minecraft 26.3, Fabric. 40 modules in one list, including Freelook (off on Hypixel; check other servers' rules). Discord presence needs your own Application ID in the config. Right Shift opens the menu. Compiled, unit-tested and launch-tested; not yet tested inside a world."
+          fi
